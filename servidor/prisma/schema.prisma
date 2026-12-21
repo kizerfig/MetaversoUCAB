@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id               String             @id @default(uuid())
+  nombreUsuario    String             @unique
+  correo           String             @unique
+  contrasenaHash   String
+  monedas          Int                @default(0)
+  creadoEn         DateTime           @default(now())
+  actualizadoEn    DateTime           @updatedAt
+
+  avatar           Avatar?
+  inventario       ItemUsuario[]
+  puntajes         PuntajeMinijuego[]
+}
+
+model Avatar {
+  id          String  @id @default(uuid())
+  usuarioId   String  @unique
+  colorPiel   String  @default("#f1c27d")
+  colorRopa   String  @default("#003366")
+  ropaId      String  @default("camisa-ucab")
+  accesorioId String?
+
+  usuario     Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+model ItemCatalogo {
+  id          String        @id @default(uuid())
+  codigo      String        @unique
+  nombre      String
+  categoria   String        // 'ropa' | 'accesorio' | 'objeto_sala' | 'insignia'
+  precio      Int           @default(0)
+  descripcion String?
+
+  usuarios    ItemUsuario[]
+}
+
+model ItemUsuario {
+  id         String       @id @default(uuid())
+  usuarioId  String
+  itemId     String
+  equipado   Boolean      @default(false)
+  obtenidoEn DateTime     @default(now())
+
+  usuario    Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  item       ItemCatalogo @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, itemId])
+}
+
+model PuntajeMinijuego {
+  id               String   @id @default(uuid())
+  usuarioId        String
+  salaId           String   // 'biblioteca-p2' | 'desarrollo-estudiantil'
+  minijuegoCodigo  String   // 'biblioteca-salas' | 'biblioteca-fuentes' | 'desarrollo-kits'
+  puntaje          Int
+  monedasGanadas   Int
+  jugadoEn         DateTime @default(now())
+
+  usuario          Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}

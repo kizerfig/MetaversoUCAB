@@ -1,4 +1,4 @@
-# 🌐 Metaverso UCAB Guayana
+#  Metaverso UCAB Guayana
 
 > Proyecto Final de la cátedra **Tópicos Especiales de Programación**  
 > Escuela de Ingeniería Informática — **Universidad Católica Andrés Bello (UCAB), Extensión Guayana**  
@@ -6,11 +6,11 @@
 
 ---
 
-## 📌 Descripción del Proyecto
+## Descripción del Proyecto
 
 **Metaverso UCAB Guayana** es una aplicación web multijugador 2D en tiempo real inspirada en mundos virtuales clásicos como **Club Penguin** (cámara frontal 2D con profundidad por eje `Y`). El sistema recrea espacios del campus universitario donde múltiples usuarios pueden conectarse simultáneamente con avatares personalizables, recorrer salas temáticas aisladas, chatear en tiempo real, interactuar con NPCs dinámicos y completar minijuegos educativos basados en los **Objetivos de Desarrollo Sostenible (ODS)**.
 
-### 🏫 Salas Temáticas Asignadas
+###  Salas Temáticas Asignadas
 1. **Biblioteca (Piso 2)** (`biblioteca-p2`)
    * **Minijuego 1 (ODS 4 — Educación de Calidad):** *Detector de Fuentes Académicas* (validación de fuentes confiables vs. desinformación).
    * **Minijuego 2 (ODS 4 / ODS 16 — Educación de Calidad y Normas Justas):** *¡Carnet, Por Favor! (Control de Salas UCAB)* — estilo *Papers, Please* en el mostrador de solicitud de salas de estudio, validando carnets UCAB vs. documentos inválidos/falsos o cédulas mediante Programación Funcional pura.
@@ -21,7 +21,7 @@
 
 ---
 
-## 🚀 Enlace del Proyecto Desplegado
+## Enlace del Proyecto Desplegado
 
 * **URL de Producción:** `[PENDIENTE - Insertar URL de Vercel al desplegar]`
 * **API / WebSockets:** `[PENDIENTE - Insertar URL de Render/Railway al desplegar]`
@@ -29,7 +29,7 @@
 
 ---
 
-## 🛠️ Stack Tecnológico (100% TypeScript)
+##  Stack Tecnológico (100% TypeScript)
 
 Todo el ecosistema del proyecto (Frontend, Backend y Tipos Compartidos) está desarrollado en **TypeScript en modo estricto (`"strict": true`)**, garantizando seguridad de tipos, mantenibilidad y reutilización entre cliente y servidor.
 
@@ -46,45 +46,45 @@ Todo el ecosistema del proyecto (Frontend, Backend y Tipos Compartidos) está de
 
 ---
 
-## 🧠 Paradigmas y Principios de Ingeniería Aplicados
+## Paradigmas y Principios de Ingeniería Aplicados
 
 * **Programación Funcional:** Funciones puras, inmutabilidad y funciones de orden superior (`map`, `filter`, `reduce`, composición) en el filtro de palabras prohibidas del chat, procesamiento del inventario y reglas/puntajes de los minijuegos ODS.
 * **Programación Orientada a Eventos y Asíncrona:** Arquitectura *Event-Driven* y *Pub-Sub* mediante Socket.io (aislamiento por salas), *EventBus* desacoplado en cliente, `async/await` con manejo riguroso de errores y **transacciones atómicas** en BD para eliminar condiciones de carrera.
-* **Sistema de Tipos y Programación Genérica:** Tipado estricto compartido en `/shared` (`SocketPacket<T>`, `ApiResponse<T>`) y **herencia paramétrica** en el backend (`BaseRepository<T>` → `UserRepository`, `InventoryRepository`, `ScoreRepository`).
+* **Sistema de Tipos y Programación Genérica:** Tipado estricto compartido en `/compartido` (`PaqueteSocket<T>`, `RespuestaApi<T>`) y **herencia paramétrica** en el backend (`RepositorioBase<T>` → `RepositorioUsuario`, `RepositorioInventario`, `RepositorioPuntaje`).
 * **Programación Orientada a Aspectos (POA):** Eliminación de *Code Scattering* y *Code Tangling* mediante aspectos con `@aspectjs/core` (`@Aspect()`, `@Around()`, `AnnotationFactory`, `getWeaver()`) para auditoría, medición de tiempos y middlewares de autenticación JWT.
 * **Patrones de Diseño:** Repository, Observer/Pub-Sub, State (estados del avatar), Strategy (reglas de minijuegos) y Factory (creación de entidades/escenas).
 
 ---
 
-## 📁 Estructura del Monorepo
+## Estructura del Monorepo
 
 ```text
-metaverso-ucab/
-├── docs/                           # Informe Técnico final en PDF (20-25 págs.) y diagramas
-├── shared/                         # Código TypeScript compartido entre cliente y servidor
-│   ├── types/                      # Interfaces estrictas y tipos genéricos (SocketPacket<T>, ApiResponse<T>)
-│   ├── constants/                  # IDs de salas ('biblioteca-p2', 'desarrollo-estudiantil') y lista negra
-│   └── functional/                 # Funciones puras (filtro de chat y cálculo de puntajes ODS)
+MetaversoUCAB/
+├── docs/                              # Informe Técnico final en PDF (20-25 págs.) y diagramas
+├── compartido/                        # Código TypeScript compartido entre cliente y servidor
+│   ├── tipos/                         # Interfaces estrictas y tipos genéricos (PaqueteSocket<T>, RespuestaApi<T>)
+│   ├── constantes/                    # IDs de salas ('biblioteca-p2', 'desarrollo-estudiantil') y lista negra
+│   └── funcional/                     # Funciones puras (filtro de chat y cálculo de puntajes ODS)
 │
-├── server/                         # Backend en TypeScript (Node.js + Express + Socket.io + Prisma)
-│   ├── prisma/                     # Esquema schema.prisma y migraciones PostgreSQL
+├── servidor/                          # Backend en TypeScript (Node.js + Express + Socket.io + Prisma)
+│   ├── prisma/                        # Esquema schema.prisma y migraciones PostgreSQL
 │   └── src/
-│       ├── aop/                    # Aspectos @aspectjs (@Auditable, @MeasureTime) y Weaver
-│       ├── db/                     # BaseRepository<T> y repositorios concretos
-│       ├── middlewares/            # Autenticación JWT y manejo transversal de errores
-│       ├── rooms/                  # Aislamiento lógico de salas (biblioteca-p2 / desarrollo-estudiantil)
-│       ├── routes/                 # API RESTful (auth, avatar, inventory, rewards)
-│       ├── services/               # Lógica de negocio y control de concurrencia / transacciones
-│       └── sockets/                # Handlers de eventos en tiempo real (movimiento, chat, acciones)
+│       ├── aspectos/                  # Aspectos @aspectjs (@Auditable, @MedirTiempo) y Weaver
+│       ├── base_datos/                # RepositorioBase<T> y repositorios concretos
+│       ├── middlewares/               # Autenticación JWT y manejo transversal de errores
+│       ├── salas/                     # Aislamiento lógico de salas (biblioteca-p2 / desarrollo-estudiantil)
+│       ├── rutas/                     # API RESTful (autenticacion, avatar, inventario, recompensas)
+│       ├── servicios/                 # Lógica de negocio y control de concurrencia / transacciones
+│       └── sockets/                   # Manejadores de eventos en tiempo real (movimiento, chat, acciones)
 │
-├── client/                         # Frontend en TypeScript (Vite + Phaser 3 + Tailwind CSS)
-│   ├── public/assets/              # Mapas (Campus, Biblioteca, Desarrollo), tilesets y sprites 2D
+├── cliente/                           # Frontend en TypeScript (Vite + Phaser 3 + Tailwind CSS)
+│   ├── public/recursos/               # Mapas (Campus, Biblioteca, Desarrollo), tilesets y sprites 2D
 │   └── src/
-│       ├── entities/               # Player.ts, NPC.ts, ChatBubble.ts
-│       ├── minigames/              # Minijuegos ODS (biblioteca-fuentes, biblioteca-salas, desarrollo-kits)
-│       ├── network/                # Cliente HTTP (REST) y cliente Socket.io tipado
-│       ├── scenes/                 # CampusScene.ts, BibliotecaScene.ts, DesarrolloScene.ts
-│       └── ui/                     # Interfaces HTML/Tailwind (auth, avatar, inventory, chat, hud)
+│       ├── entidades/                 # Jugador.ts, NPC.ts, BurbujaChat.ts
+│       ├── minijuegos/                # Minijuegos ODS (biblioteca-fuentes, biblioteca-salas, desarrollo-kits)
+│       ├── red/                       # Cliente HTTP (REST) y cliente Socket.io tipado
+│       ├── escenas/                   # EscenaCampus.ts, EscenaBiblioteca.ts, EscenaDesarrollo.ts
+│       └── interfaz/                  # Interfaces HTML/Tailwind (autenticacion, avatar, inventario, chat, hud)
 │
 ├── README.md
 └── .gitignore
@@ -92,46 +92,46 @@ metaverso-ucab/
 
 ---
 
-## 👥 Equipo y Organización de Tareas
+## Equipo y Organización de Tareas
 
 Cada integrante es responsable de un módulo independiente en TypeScript con su propia rama de trabajo, asegurando trazabilidad individual equitativa en GitHub:
 
 ### 1. Elliooth Kizer — *Base de Datos, API REST, Concurrencia, Minijuego Control de Salas e Infraestructura*
-* **Rama:** `feature/elliooth-backend-db`
-* **Carpetas:** `/shared/types`, `/server/prisma`, `/server/src/db`, `/server/src/routes`, `/server/src/services`, `/client/src/minigames/biblioteca-salas`
+* **Rama:** `feature/elliooth-base-datos`
+* **Carpetas:** `/compartido/tipos`, `/servidor/prisma`, `/servidor/src/base_datos`, `/servidor/src/rutas`, `/servidor/src/servicios`, `/cliente/src/minijuegos/biblioteca-salas`
 * **Tareas:**
-  - [ ] Inicializar repositorio, ramas (`main`/`develop`), agregar a las profesoras y definir los tipos compartidos en `/shared/types`.
-  - [ ] Modelar y migrar la base de datos en PostgreSQL + Prisma (`User`, `Avatar`, `Item`, `UserInventory`, `MinigameScore`).
-  - [ ] Implementar `BaseRepository<T>` con **herencia paramétrica** (`UserRepository`, `InventoryRepository`, `ScoreRepository`).
+  - [ ] Inicializar repositorio, ramas (`main`/`develop`), agregar a las profesoras y definir los tipos compartidos en `/compartido/tipos`.
+  - [ ] Modelar y migrar la base de datos en PostgreSQL + Prisma (`Usuario`, `Avatar`, `ItemCatalogo`, `ItemUsuario`, `PuntajeMinijuego`).
+  - [ ] Implementar `RepositorioBase<T>` con **herencia paramétrica** (`RepositorioUsuario`, `RepositorioInventario`, `RepositorioPuntaje`).
   - [ ] Desarrollar API RESTful en Express + TS: registro/login (`bcrypt` + JWT), perfil/personalización de avatar, inventario y acreditación de recompensas.
   - [ ] Implementar prevención de **condiciones de carrera** con transacciones atómicas (`prisma.$transaction`) y cola secuencial por usuario.
   - [ ] Construir el **Minijuego estilo *Papers, Please* en el mostrador de Biblioteca Piso 2 (ODS 4 / ODS 16)**: *¡Carnet, Por Favor! (Control de Salas UCAB)* aplicando **Programación Funcional pura** (reglas como predicados puros, composición, datos inmutables, `map`/`filter`/`reduce`) y acreditación directa al inventario.
   - [ ] Configurar despliegue en producción (BD + Backend + Frontend) y documentación en `README.md`.
 
 ### 2. Bárbara García — *WebSockets (Salas Aisladas), POA (`@aspectjs`), Chat Funcional y Minijuego ODS 1*
-* **Rama:** `feature/barbara-realtime-aop`
-* **Carpetas:** `/server/src/sockets`, `/server/src/rooms`, `/server/src/aop`, `/shared/functional`, `/client/src/ui/chat`, `/client/src/minigames/biblioteca-fuentes`
+* **Rama:** `feature/barbara-tiempo-real-poa`
+* **Carpetas:** `/servidor/src/sockets`, `/servidor/src/salas`, `/servidor/src/aspectos`, `/compartido/funcional`, `/cliente/src/interfaz/chat`, `/cliente/src/minijuegos/biblioteca-fuentes`
 * **Tareas:**
-  - [ ] Implementar servidor Socket.io en TypeScript con `SocketPacket<T>` y **aislamiento estricto de salas** (`biblioteca-p2` y `desarrollo-estudiantil`).
+  - [ ] Implementar servidor Socket.io en TypeScript con `PaqueteSocket<T>` y **aislamiento estricto de salas** (`biblioteca-p2` y `desarrollo-estudiantil`).
   - [ ] Sincronizar en tiempo real: entrada/salida de sala, coordenadas de movimiento, cambios estéticos, animaciones y emojis flotantes.
-  - [ ] Implementar **POA con `@aspectjs/core`** (`@Auditable()`, `@MeasureTime()`) y middlewares transversales de autenticación JWT en HTTP/Sockets.
+  - [ ] Implementar **POA con `@aspectjs/core`** (`@Auditable()`, `@MedirTiempo()`) y middlewares transversales de autenticación JWT en HTTP/Sockets.
   - [ ] Programar el **filtro de palabras prohibidas con Programación Funcional pura** (inmutabilidad, composición, `map`/`filter`/`reduce`).
   - [ ] Desarrollar el **chat en tiempo real** en el cliente con **burbujas de diálogo flotantes** sobre los avatares.
   - [ ] Construir el **Minijuego ODS 4 (Biblioteca Piso 2)**: *Detector de Fuentes Académicas* con cálculo funcional puro y acreditación de monedas.
 
 ### 3. Daniela Gómez — *Mapas (Estilo Club Penguin), Phaser 3 y Movimiento del Avatar*
 * **Rama:** `feature/daniela-mapas-phaser`
-* **Carpetas:** `/client/public/assets`, `/client/src/scenes`, `/client/src/entities/Player.ts`, `/client/src/ui/hud`
+* **Carpetas:** `/cliente/public/recursos`, `/cliente/src/escenas`, `/cliente/src/entidades/Jugador.ts`, `/cliente/src/interfaz/hud`
 * **Tareas:**
-  - [ ] Diseñar y programar el **Mapa del Campus UCAB Guayana** (`CampusScene`): acceso activo solo a *Biblioteca (Piso 2)* y *Desarrollo Estudiantil*; resto de zonas con banner **"En construcción"**.
-  - [ ] Crear los 2 escenarios 2D estilo *Club Penguin* (`1280x720`, vista frontal ortogonal) con zonas caminables, colisiones y puntos de interés (`SpawnPoint`, `SalidaCampus`, `NPC_Guia`, `NPC_Reactivo`, `Zona_Minijuego`, `Objeto_Sala`).
-  - [ ] Implementar `BibliotecaScene` y `DesarrolloScene` en Phaser 3 con *depth sorting* (`setDepth(y)`).
+  - [ ] Diseñar y programar el **Mapa del Campus UCAB Guayana** (`EscenaCampus`): acceso activo solo a *Biblioteca (Piso 2)* y *Desarrollo Estudiantil*; resto de zonas con banner **"En construcción"**.
+  - [ ] Crear los 2 escenarios 2D estilo *Club Penguin* (`1280x720`, vista frontal ortogonal) con zonas caminables, colisiones y puntos de interés (`SpawnPoint`, `SalidaCampus`, `NPC_Guia`, `NPC_Reactivo`, `Zona_Minijuego`, `Zona_Mostrador_Salas`, `Objeto_Sala`).
+  - [ ] Implementar `EscenaBiblioteca` y `EscenaDesarrollo` en Phaser 3 con *depth sorting* (`setDepth(y)`).
   - [ ] Implementar movimiento **Click-to-Move 2D** y renderizado sincronizado de jugadores locales y remotos con su ropa/colores.
   - [ ] Implementar barra HUD de acciones rápidas: **bailar, saludar, sentarse** y **emojis flotantes** sobre la cabeza del avatar.
 
 ### 4. Nataly Rodríguez — *UI Web (Acceso/Avatar/Inventario), NPCs Vivos y Minijuego ODS 2*
-* **Rama:** `feature/nataly-ui-npcs`
-* **Carpetas:** `/client/src/ui/auth`, `/client/src/ui/avatar`, `/client/src/ui/inventory`, `/client/src/entities/NPC.ts`, `/client/src/minigames/desarrollo-kits`
+* **Rama:** `feature/nataly-interfaz-npcs`
+* **Carpetas:** `/cliente/src/interfaz/autenticacion`, `/cliente/src/interfaz/avatar`, `/cliente/src/interfaz/inventario`, `/cliente/src/entidades/NPC.ts`, `/cliente/src/minijuegos/desarrollo-kits`
 * **Tareas:**
   - [ ] Crear formularios responsive (HTML5 + Tailwind CSS) de **Inicio de Sesión** y **Registro** conectados a la API REST.
   - [ ] Desarrollar el modal de **Personalización de Avatar** (colores, ropa y accesorios persistentes en BD).
@@ -143,7 +143,7 @@ Cada integrante es responsable de un módulo independiente en TypeScript con su 
 
 ---
 
-## 🔀 Metodología de Trabajo en GitHub
+## Metodología de Trabajo en GitHub
 
 Para cumplir con el **Esquema de Evaluación Continua** de la cátedra:
 
@@ -161,18 +161,18 @@ Para cumplir con el **Esquema de Evaluación Continua** de la cátedra:
 
 ---
 
-## 📅 Cronograma de Hitos (21 Dic 2026 — 06 Ene 2027)
+## Cronograma de Hitos (21 Dic 2026 — 06 Ene 2027)
 
 | Hito | Fechas | Objetivo Principal |
 | :--- | :--- | :--- |
-| **Hito 1 — Cimientos** | 21 – 24 Dic | Repo configurado, `/shared/types`, BD + Auth REST, Socket.io básico, Mapa Campus y primer escenario en Phaser. |
+| **Hito 1 — Cimientos** | 21 – 24 Dic | Repo configurado, `/compartido/tipos`, BD + Auth REST, Socket.io básico, Mapa Campus y primer escenario en Phaser. |
 | **Hito 2 — Núcleo Multijugador** | 26 – 30 Dic | Salas aisladas, *click-to-move* sincronizado, Chat con burbujas + filtro funcional, POA (`@aspectjs`), Personalización e Inventario. |
 | **Hito 3 — Gameplay y Despliegue** | 31 Dic – 03 Ene | 4 NPCs activos, Minijuegos ODS acreditando sin race conditions, animaciones/emojis y **despliegue en producción**. |
 | **Hito 4 — Cierre e Informe** | 04 – 06 Ene | Pruebas con los 4 en producción, capturas, Informe PDF (20–25 págs.) en `/docs`, merge a `main` y tag **`v1.0-final`**. |
 
 ---
 
-## 💻 Instalación y Ejecución Local
+##  Instalación y Ejecución Local
 
 ### Prerrequisitos
 * **Node.js** `v18+` y **npm**
@@ -180,12 +180,12 @@ Para cumplir con el **Esquema de Evaluación Continua** de la cátedra:
 
 ### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/<usuario>/metaverso-ucab.git
-cd metaverso-ucab
+git clone https://github.com/<usuario>/MetaversoUCAB.git
+cd MetaversoUCAB
 ```
 
 ### 2. Configurar variables de entorno
-Crear `server/.env`:
+Crear `servidor/.env`:
 ```env
 PORT=3000
 DATABASE_URL="postgresql://usuario:password@localhost:5432/metaverso_ucab"
@@ -193,7 +193,7 @@ JWT_SECRET="tu_clave_secreta_jwt"
 CLIENT_URL="http://localhost:5173"
 ```
 
-Crear `client/.env`:
+Crear `cliente/.env`:
 ```env
 VITE_API_URL="http://localhost:3000"
 VITE_SOCKET_URL="http://localhost:3000"
@@ -202,22 +202,22 @@ VITE_SOCKET_URL="http://localhost:3000"
 ### 3. Instalar dependencias y migrar la base de datos
 ```bash
 # Backend
-cd server
+cd servidor
 npm install
-npx prisma migrate dev --name init
+npx prisma migrate dev --name inicio
 
 # Frontend
-cd ../client
+cd ../cliente
 npm install
 ```
 
 ### 4. Ejecutar en desarrollo
 ```bash
 # Terminal 1 - Servidor (Express + Socket.io + AspectJS)
-cd server && npm run dev
+cd servidor && npm run dev
 
 # Terminal 2 - Cliente (Vite + Phaser 3 + TypeScript)
-cd client && npm run dev
+cd cliente && npm run dev
 ```
 
 ---
