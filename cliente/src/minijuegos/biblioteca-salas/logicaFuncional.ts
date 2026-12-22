@@ -45,7 +45,12 @@ export const validarIdentidadCoincide: ReglaValidacion = (solicitud) =>
   solicitud.solicitante.trim().toLowerCase() ===
   solicitud.documento.nombreEnDocumento.trim().toLowerCase()
     ? null
-    : 'El nombre del carnet no coincide con el solicitante (posible carnet prestado).';
+    : 'El nombre del carnet no coincide con el solicitante.';
+
+export const validarFotoCoincide: ReglaValidacion = (solicitud) =>
+  solicitud.retratoSolicitante.id === solicitud.documento.retratoDocumento.id
+    ? null
+    : 'La foto del carnet no coincide con el estudiante en el mostrador.';
 
 export const validarCapacidadGrupo: ReglaValidacion = (solicitud) =>
   solicitud.cantidadEstudiantes >= MIN_ESTUDIANTES_SALA &&
@@ -62,6 +67,7 @@ export const REGLAS_MOSTRADOR: readonly ReglaValidacion[] = [
   validarTipoDocumento,
   validarVigencia,
   validarIdentidadCoincide,
+  validarFotoCoincide,
   validarCapacidadGrupo,
   validarSelloInstitucional,
 ];
@@ -114,7 +120,6 @@ export const calcularResumenRonda = (
   const precisionPorcentaje =
     totalCasos === 0 ? 0 : Math.round((aciertos / totalCasos) * 100);
 
-  // Bono de 20 monedas si el jugador logra 100% de precisión en el mostrador
   const monedasBase = aciertos * 10;
   const bonoPerfecto = totalCasos > 0 && aciertos === totalCasos ? 20 : 0;
   const monedasGanadas = monedasBase + bonoPerfecto;

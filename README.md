@@ -100,13 +100,13 @@ Cada integrante es responsable de un módulo independiente en TypeScript con su 
 * **Rama:** `feature/elliooth-base-datos`
 * **Carpetas:** `/compartido/tipos`, `/servidor/prisma`, `/servidor/src/base_datos`, `/servidor/src/rutas`, `/servidor/src/servicios`, `/cliente/src/minijuegos/biblioteca-salas`
 * **Tareas:**
-  - [ ] Inicializar repositorio, ramas (`main`/`develop`), agregar a las profesoras y definir los tipos compartidos en `/compartido/tipos`.
-  - [ ] Modelar y migrar la base de datos en PostgreSQL + Prisma (`Usuario`, `Avatar`, `ItemCatalogo`, `ItemUsuario`, `PuntajeMinijuego`).
-  - [ ] Implementar `RepositorioBase<T>` con **herencia paramétrica** (`RepositorioUsuario`, `RepositorioInventario`, `RepositorioPuntaje`).
-  - [ ] Desarrollar API RESTful en Express + TS: registro/login (`bcrypt` + JWT), perfil/personalización de avatar, inventario y acreditación de recompensas.
-  - [ ] Implementar prevención de **condiciones de carrera** con transacciones atómicas (`prisma.$transaction`) y cola secuencial por usuario.
-  - [ ] Construir el **Minijuego estilo *Papers, Please* en el mostrador de Biblioteca Piso 2 (ODS 4 / ODS 16)**: *¡Carnet, Por Favor! (Control de Salas UCAB)* aplicando **Programación Funcional pura** (reglas como predicados puros, composición, datos inmutables, `map`/`filter`/`reduce`) y acreditación directa al inventario.
-  - [ ] Configurar despliegue en producción (BD + Backend + Frontend) y documentación en `README.md`.
+  - [x] Inicializar repositorio, ramas (`main`/`develop`), agregar a las profesoras y definir los tipos compartidos en `/compartido/tipos`.
+  - [x] Modelar y migrar la base de datos en PostgreSQL + Prisma (`Usuario`, `Avatar`, `ItemCatalogo`, `ItemUsuario`, `PuntajeMinijuego`) + catálogo inicial (`seed.ts`).
+  - [x] Implementar `RepositorioBase<T>` con **herencia paramétrica** (`RepositorioUsuario`).
+  - [x] Desarrollar API RESTful en Express + TS: registro/login (`bcrypt` + JWT), perfil/personalización de avatar, inventario, compras y acreditación de recompensas.
+  - [x] Implementar prevención de **condiciones de carrera** con transacciones atómicas (`prisma.$transaction`) y cola secuencial por usuario (`ControlConcurrencia`).
+  - [x] Construir el **Minijuego estilo *Papers, Please* en el mostrador de Biblioteca Piso 2 (ODS 4 / ODS 16)**: *¡Carnet, Por Favor! (Control de Salas UCAB)* con retratos 2D, sellos animados y **Programación Funcional pura** (`map`/`filter`/`reduce`).
+  - [ ] Configurar despliegue en producción (BD + Backend + Frontend) y documentación final del enlace en `README.md`.
 
 ### 2. Bárbara García — *WebSockets (Salas Aisladas), POA (`@aspectjs`), Chat Funcional y Minijuego ODS 1*
 * **Rama:** `feature/barbara-tiempo-real-poa`
@@ -140,6 +140,25 @@ Cada integrante es responsable de un módulo independiente en TypeScript con su 
     * 2 **NPCs Guías** (*Lic. Carmen* en Biblioteca y *Prof. Andrés* en Desarrollo Estudiantil) con cuadros de diálogo interactivos que explican e inician cada minijuego.
     * 2 **NPCs Reactivos** (*Estudiante Tesista* y *Delegada Estudiantil*) que cambian de posición y emiten diálogos aleatorios.
   - [ ] Construir el **Minijuego ODS 3 / ODS 10 (Desarrollo Estudiantil)**: *Kits Solidarios UCAB* con cálculo funcional puro y acreditación de monedas.
+
+---
+
+## Endpoints de la API REST (Listos para integrar)
+
+Todas las respuestas siguen el formato genérico `RespuestaApi<T>`: `{ exito, datos?, mensaje?, marcaTiempo }`.  
+Las rutas privadas requieren la cabecera: `Authorization: Bearer <token_jwt>`.
+
+| Método | Ruta | Auth | Cuerpo JSON / Uso |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/salud` | No | Verifica que el servidor esté activo. |
+| `POST` | `/api/autenticacion/registro` | No | `{ "nombreUsuario", "correo", "contrasena" }` → crea usuario + avatar y devuelve `token`. |
+| `POST` | `/api/autenticacion/login` | No | `{ "identificador", "contrasena" }` → inicia sesión por correo o usuario y devuelve `token`. |
+| `GET` | `/api/avatar` | Sí | Obtiene `{ colorPiel, colorRopa, ropaId, accesorioId }` del usuario autenticado. |
+| `PUT` | `/api/avatar` | Sí | `{ "colorPiel?", "colorRopa?", "ropaId?", "accesorioId?" }` → guarda personalización. |
+| `GET` | `/api/inventario` | Sí | Devuelve `{ monedas, items, catalogo, puntajesRecientes }`. |
+| `POST` | `/api/inventario/recompensa` | Sí | `{ "salaId", "minijuegoCodigo", "puntaje", "monedasGanadas" }` → acredita monedas sin condiciones de carrera. |
+| `POST` | `/api/inventario/objeto-sala` | Sí | `{ "codigoItem" }` (ej. `"carnet-dorado"` o `"pin-voluntariado"`) → guarda objeto encontrado en sala. |
+| `POST` | `/api/inventario/comprar` | Sí | `{ "codigoItem" }` → compra ítem del catálogo descontando monedas de forma atómica. |
 
 ---
 
