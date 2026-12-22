@@ -3,6 +3,8 @@ import cors from 'cors';
 import express, { Request, Response } from 'express';
 import { RespuestaApi } from '../../compartido/tipos/red';
 import autenticacionRutas from './rutas/autenticacion.rutas';
+import avatarRutas from './rutas/avatar.rutas';
+import inventarioRutas from './rutas/inventario.rutas';
 
 const app = express();
 const PUERTO = Number(process.env.PORT) || 3000;
@@ -25,6 +27,8 @@ app.get('/api/salud', (_req: Request, res: Response): void => {
 });
 
 app.use('/api/autenticacion', autenticacionRutas);
+app.use('/api/avatar', avatarRutas);
+app.use('/api/inventario', inventarioRutas);
 
 app.listen(PUERTO, () => {
   console.log(`🚀 Servidor Metaverso UCAB corriendo en http://localhost:${PUERTO}`);
