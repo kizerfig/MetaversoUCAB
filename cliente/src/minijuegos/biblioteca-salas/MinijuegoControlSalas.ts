@@ -1,4 +1,5 @@
 import { SALAS_ACTIVAS } from '../../../../compartido/constantes/salas';
+import { busEventos } from '../../red/BusEventos';
 import { SOLICITUDES_BASE, SolicitudSala } from './datosSolicitudes';
 import {
   calcularResumenRonda,
@@ -53,6 +54,7 @@ export function abrirMinijuegoControlSalas(opciones: OpcionesMinijuegoSalas): vo
 
   const overlay = document.createElement('div');
   overlay.id = 'modal-control-salas-ucab';
+  overlay.setAttribute('data-modal-activo', 'true');
   overlay.style.cssText =
     'position:fixed;inset:0;background:rgba(7,14,26,0.86);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:system-ui,-apple-system,sans-serif;padding:16px;';
 
@@ -281,6 +283,7 @@ export function abrirMinijuegoControlSalas(opciones: OpcionesMinijuegoSalas): vo
         };
 
         if (resp.ok && data.exito && data.datos) {
+          busEventos.emitir('monedas:actualizadas', data.datos.monedasTotales);
           pintarPantallaFinal(
             `✅ Recompensa acreditada en tu cuenta. Saldo actual: 🪙 ${data.datos.monedasTotales} monedas.`
           );

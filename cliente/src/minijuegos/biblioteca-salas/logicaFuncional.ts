@@ -114,7 +114,7 @@ export const calcularResumenRonda = (
   const errores = totalCasos - aciertos;
 
   const puntajeTotal = resultados
-    .map((r) => (r.acierto ? 100 : 0))
+    .map((r): number => (r.acierto ? 100 : 0))
     .reduce((acumulado, puntos) => acumulado + puntos, 0);
 
   const precisionPorcentaje =

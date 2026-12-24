@@ -1,12 +1,39 @@
+import Phaser from 'phaser';
+import { EscenaCampus } from './escenas/EscenaCampus';
+import { EscenaSala } from './escenas/EscenaSala';
+import { inicializarBarraHud } from './interfaz/hud/BarraHud';
 import { abrirMinijuegoControlSalas } from './minijuegos/biblioteca-salas/MinijuegoControlSalas';
+import { busEventos } from './red/BusEventos';
+import { API_URL, obtenerSesionLocal } from './red/clienteApi';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const configuracionPhaser: Phaser.Types.Core.GameConfig = {
+  type: Phaser.AUTO,
+  parent: 'contenedor-juego',
+  width: 1280,
+  height: 720,
+  backgroundColor: '#0f172a',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      gravity: { x: 0, y: 0 },
+      debug: false,
+    },
+  },
+  scene: [EscenaCampus, EscenaSala],
+};
 
-const botonProbar = document.getElementById('btn-probar-salas');
-botonProbar?.addEventListener('click', () => {
-  const tokenGuardado = localStorage.getItem('token_metaverso');
+new Phaser.Game(configuracionPhaser);
+inicializarBarraHud();
+
+// Cuando el jugador pisa la baldosa del mostrador en Biblioteca Piso 2, se abre el minijuego
+busEventos.suscribir('minijuego:control-salas', () => {
+  const sesion = obtenerSesionLocal();
   abrirMinijuegoControlSalas({
     apiUrl: API_URL,
-    tokenJwt: tokenGuardado,
+    tokenJwt: sesion?.token ?? null,
   });
 });
