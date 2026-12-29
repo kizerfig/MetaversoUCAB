@@ -15,61 +15,53 @@ interface EdificioCampus {
 const EDIFICIOS_CAMPUS: readonly EdificioCampus[] = [
   {
     nombre: '📚 Biblioteca\n(Piso 2)',
-    x: 420,
-    y: 280,
-    ancho: 220,
-    alto: 115,
+    x: 735,
+    y: 315,
+    ancho: 185,
+    alto: 68,
     salaId: SALAS_ACTIVAS.BIBLIOTECA_P2,
-    color: 0x1d4ed8,
+    color: 0x15803d,
   },
   {
     nombre: '🤝 Desarrollo\nEstudiantil',
-    x: 860,
-    y: 280,
-    ancho: 220,
-    alto: 115,
+    x: 490,
+    y: 315,
+    ancho: 185,
+    alto: 68,
     salaId: SALAS_ACTIVAS.DESARROLLO_ESTUDIANTIL,
-    color: 0x0f766e,
+    color: 0x15803d,
   },
   {
-    nombre: '💻 Escuela Ing.\nInformática',
-    x: 240,
-    y: 475,
+    nombre: '💻 Laboratorios\nde ingeniería',
+    x: 215,
+    y: 295,
+    ancho: 175,
+    alto: 64,
+    color: 0x1e293b,
+  },
+  {
+    nombre: '⚽ Canchas',
+    x: 940,
+    y: 175,
+    ancho: 175,
+    alto: 64,
+    color: 0x1e293b,
+  },
+  {
+    nombre: '🏛️ Módulos A4/AR/A2',
+    x: 635,
+    y: 555,
     ancho: 195,
-    alto: 95,
-    color: 0x475569,
+    alto: 58,
+    color: 0x1e293b,
   },
   {
-    nombre: '🎭 Auditorio\nConstanza Verolini',
-    x: 640,
-    y: 455,
-    ancho: 210,
-    alto: 95,
-    color: 0x475569,
-  },
-  {
-    nombre: '⚽ Canchas y\nPádel UCAB',
-    x: 1040,
-    y: 475,
-    ancho: 195,
-    alto: 95,
-    color: 0x475569,
-  },
-  {
-    nombre: '🏛️ Módulo A2 / A4',
-    x: 420,
-    y: 605,
-    ancho: 190,
-    alto: 82,
-    color: 0x475569,
-  },
-  {
-    nombre: '🎬 Caja Negra &\nCasa del Estudiante',
-    x: 860,
-    y: 605,
-    ancho: 210,
-    alto: 82,
-    color: 0x475569,
+    nombre: '🎬 Caja Negra',
+    x: 1150,
+    y: 425,
+    ancho: 185,
+    alto: 64,
+    color: 0x1e293b,
   },
 ];
 
@@ -81,31 +73,27 @@ export class EscenaCampus extends Phaser.Scene {
     super('EscenaCampus');
   }
 
+  preload(): void {
+    this.load.image('mapa-campus', 'recursos/mapas/campus.png');
+  }
+
   create(): void {
     busEventos.emitir('sala:cambiada', {
       titulo: '🗺️ Mapa del Campus UCAB Guayana',
       enSalaJugable: false,
     });
 
-    // Fondo estilo campus verde / cielo
-    this.add.rectangle(640, 360, 1280, 720, 0x0f172a);
-    this.add
-      .rectangle(640, 390, 1200, 610, 0x14532d)
-      .setStrokeStyle(4, 0xeab308, 0.8);
+    // Imagen oficial del mapa del campus
+    this.add.image(640, 360, 'mapa-campus').setDisplaySize(1280, 720);
 
-    // Caminerías decorativas entre edificios
-    const caminos = this.add.graphics();
-    caminos.lineStyle(22, 0x94a3b8, 0.35);
-    caminos.lineBetween(420, 280, 860, 280);
-    caminos.lineBetween(640, 280, 640, 605);
-    caminos.lineBetween(240, 475, 1040, 475);
-    caminos.lineBetween(420, 605, 860, 605);
+    // Barra superior semitransparente para legibilidad del encabezado
+    this.add.rectangle(640, 44, 1280, 88, 0x0f172a, 0.72);
 
     // Encabezado del mapa
     this.add
-      .text(640, 44, '🗺️ CAMPUS UCAB GUAYANA — SELECCIONA UNA SALA', {
+      .text(640, 30, '🗺️ CAMPUS UCAB GUAYANA — SELECCIONA UNA SALA', {
         fontFamily: 'system-ui, sans-serif',
-        fontSize: '24px',
+        fontSize: '23px',
         fontStyle: 'bold',
         color: '#fde047',
       })
@@ -114,12 +102,12 @@ export class EscenaCampus extends Phaser.Scene {
     this.add
       .text(
         640,
-        74,
+        60,
         'Las salas en verde están habilitadas · El resto muestra el estado "En construcción"',
         {
           fontFamily: 'system-ui, sans-serif',
           fontSize: '14px',
-          color: '#cbd5e1',
+          color: '#e2e8f0',
         }
       )
       .setOrigin(0.5);
@@ -131,17 +119,17 @@ export class EscenaCampus extends Phaser.Scene {
     const activa = Boolean(edificio.salaId);
 
     const caja = this.add
-      .rectangle(0, 0, edificio.ancho, edificio.alto, edificio.color, activa ? 1 : 0.72)
-      .setStrokeStyle(3, activa ? 0x4ade80 : 0x94a3b8);
+      .rectangle(0, 0, edificio.ancho, edificio.alto, edificio.color, activa ? 0.92 : 0.82)
+      .setStrokeStyle(2.5, activa ? 0x4ade80 : 0x94a3b8);
 
     const insignia = this.add
       .text(
         0,
-        -edificio.alto / 2 + 16,
+        -edificio.alto / 2 + 12,
         activa ? '● DISPONIBLE' : '🚧 EN CONSTRUCCIÓN',
         {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: '11px',
+          fontSize: '10px',
           fontStyle: 'bold',
           color: activa ? '#86efac' : '#fde047',
         }
@@ -149,9 +137,9 @@ export class EscenaCampus extends Phaser.Scene {
       .setOrigin(0.5);
 
     const etiqueta = this.add
-      .text(0, 10, edificio.nombre, {
+      .text(0, 8, edificio.nombre, {
         fontFamily: 'system-ui, sans-serif',
-        fontSize: '16px',
+        fontSize: '13px',
         fontStyle: 'bold',
         color: '#ffffff',
         align: 'center',
