@@ -14,54 +14,54 @@ interface EdificioCampus {
 
 const EDIFICIOS_CAMPUS: readonly EdificioCampus[] = [
   {
-    nombre: '📚 Biblioteca\n(Piso 2)',
+    nombre: 'Biblioteca\n(Piso 3)',
     x: 735,
     y: 315,
-    ancho: 185,
-    alto: 68,
+    ancho: 182,
+    alto: 65,
     salaId: SALAS_ACTIVAS.BIBLIOTECA_P2,
-    color: 0x15803d,
+    color: 0x14532d,
   },
   {
-    nombre: '🤝 Desarrollo\nEstudiantil',
+    nombre: 'Desarrollo\nEstudiantil',
     x: 490,
     y: 315,
-    ancho: 185,
-    alto: 68,
+    ancho: 182,
+    alto: 65,
     salaId: SALAS_ACTIVAS.DESARROLLO_ESTUDIANTIL,
-    color: 0x15803d,
+    color: 0x14532d,
   },
   {
-    nombre: '💻 Laboratorios\nde ingeniería',
+    nombre: 'Laboratorios\nde ingeniería',
     x: 215,
     y: 295,
-    ancho: 175,
-    alto: 64,
-    color: 0x1e293b,
+    ancho: 172,
+    alto: 61,
+    color: 0x0f172a,
   },
   {
-    nombre: '⚽ Canchas',
+    nombre: 'Canchas',
     x: 940,
     y: 175,
-    ancho: 175,
-    alto: 64,
-    color: 0x1e293b,
+    ancho: 172,
+    alto: 61,
+    color: 0x0f172a,
   },
   {
-    nombre: '🏛️ Módulos A4/AR/A2',
+    nombre: 'Módulos A4/AR/A2',
     x: 635,
     y: 555,
-    ancho: 195,
-    alto: 58,
-    color: 0x1e293b,
+    ancho: 192,
+    alto: 55,
+    color: 0x0f172a,
   },
   {
-    nombre: '🎬 Caja Negra',
+    nombre: 'Caja Negra',
     x: 1150,
     y: 425,
-    ancho: 185,
-    alto: 64,
-    color: 0x1e293b,
+    ancho: 182,
+    alto: 61,
+    color: 0x0f172a,
   },
 ];
 
@@ -79,7 +79,7 @@ export class EscenaCampus extends Phaser.Scene {
 
   create(): void {
     busEventos.emitir('sala:cambiada', {
-      titulo: '🗺️ Mapa del Campus UCAB Guayana',
+      titulo: 'Mapa del Campus UCAB Guayana',
       enSalaJugable: false,
     });
 
@@ -91,7 +91,7 @@ export class EscenaCampus extends Phaser.Scene {
 
     // Encabezado del mapa
     this.add
-      .text(640, 30, '🗺️ CAMPUS UCAB GUAYANA — SELECCIONA UNA SALA', {
+      .text(640, 30, 'CAMPUS UCAB GUAYANA — SELECCIONA UNA SALA', {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '23px',
         fontStyle: 'bold',
@@ -103,7 +103,7 @@ export class EscenaCampus extends Phaser.Scene {
       .text(
         640,
         60,
-        'Las salas en verde están habilitadas · El resto muestra el estado "En construcción"',
+        'Haz clic en los edificios del mapa para entrar a las salas disponibles o ver su estado',
         {
           fontFamily: 'system-ui, sans-serif',
           fontSize: '14px',
@@ -117,47 +117,58 @@ export class EscenaCampus extends Phaser.Scene {
 
   private crearNodoEdificio(edificio: EdificioCampus): void {
     const activa = Boolean(edificio.salaId);
+    const radioBorde = 10;
 
-    const caja = this.add
-      .rectangle(0, 0, edificio.ancho, edificio.alto, edificio.color, activa ? 0.92 : 0.82)
-      .setStrokeStyle(2.5, activa ? 0x4ade80 : 0x94a3b8);
+    const fondo = this.add.graphics();
+    const dibujarFondo = (visible: boolean): void => {
+      fondo.clear();
+      if (!visible) return;
+      fondo.fillStyle(edificio.color, 0.78);
+      fondo.fillRoundedRect(
+        -edificio.ancho / 2,
+        -edificio.alto / 2,
+        edificio.ancho,
+        edificio.alto,
+        radioBorde
+      );
+      fondo.lineStyle(2, activa ? 0x4ade80 : 0x94a3b8, 0.95);
+      fondo.strokeRoundedRect(
+        -edificio.ancho / 2,
+        -edificio.alto / 2,
+        edificio.ancho,
+        edificio.alto,
+        radioBorde
+      );
+    };
 
-    const insignia = this.add
-      .text(
-        0,
-        -edificio.alto / 2 + 12,
-        activa ? '● DISPONIBLE' : '🚧 EN CONSTRUCCIÓN',
-        {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: activa ? '#86efac' : '#fde047',
-        }
-      )
-      .setOrigin(0.5);
+    const zona = this.add
+      .zone(0, 0, edificio.ancho, edificio.alto)
+      .setInteractive({ useHandCursor: true });
 
     const etiqueta = this.add
-      .text(0, 8, edificio.nombre, {
+      .text(0, 0, edificio.nombre, {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#ffffff',
         align: 'center',
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setVisible(false);
 
-    const nodo = this.add.container(edificio.x, edificio.y, [caja, insignia, etiqueta]);
-    caja.setInteractive({ useHandCursor: true });
+    this.add.container(edificio.x, edificio.y, [fondo, zona, etiqueta]);
 
-    caja.on('pointerover', () => {
-      this.tweens.add({ targets: nodo, scale: 1.05, duration: 120 });
+    zona.on('pointerover', () => {
+      dibujarFondo(true);
+      etiqueta.setVisible(true);
     });
 
-    caja.on('pointerout', () => {
-      this.tweens.add({ targets: nodo, scale: 1, duration: 120 });
+    zona.on('pointerout', () => {
+      dibujarFondo(false);
+      etiqueta.setVisible(false);
     });
 
-    caja.on('pointerdown', () => {
+    zona.on('pointerdown', () => {
       if (edificio.salaId) {
         this.scene.start('EscenaSala', { salaId: edificio.salaId });
       } else {
@@ -175,7 +186,7 @@ export class EscenaCampus extends Phaser.Scene {
       .setStrokeStyle(3, 0xeab308);
 
     const titulo = this.add
-      .text(0, -14, `🚧 ${nombreZona} — EN CONSTRUCCIÓN`, {
+      .text(0, -14, `${nombreZona} — EN CONSTRUCCIÓN`, {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '18px',
         fontStyle: 'bold',
