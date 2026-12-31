@@ -6,6 +6,11 @@ export interface DatosRegistro {
   readonly nombreUsuario: string;
   readonly correo: string;
   readonly contrasena: string;
+  readonly avatarInicial?: {
+    readonly colorPiel?: string;
+    readonly colorRopa?: string;
+    readonly ropaId?: string;
+  };
 }
 
 export interface DatosLogin {
@@ -75,11 +80,43 @@ export class ServicioAutenticacion {
     }
 
     const contrasenaHash = await bcrypt.hash(datos.contrasena, 10);
+    const regexHex = /^#[0-9A-Fa-f]{6}$/;
+    const SPRITES_PERMITIDOS = new Set([
+      'chico-hilbert',
+      'chico-cheren',
+      'chico-n',
+      'chica-hilda',
+      'chica-bianca',
+      'chica-encina',
+      'chico-lucas',
+      'chico-brendan',
+      'chica-dawn',
+      'chica-juniper',
+      'chico-ucab',
+      'chica-ucab',
+      'camisa-ucab',
+    ]);
+
+    const ropaIdValido =
+      datos.avatarInicial?.ropaId && SPRITES_PERMITIDOS.has(datos.avatarInicial.ropaId)
+        ? datos.avatarInicial.ropaId
+        : 'chico-hilbert';
 
     const nuevoUsuario = await this.repositorioUsuario.crear({
       nombreUsuario: nombreLimpio,
       correo: correoLimpio,
       contrasenaHash,
+      avatarInicial: {
+        colorPiel:
+          datos.avatarInicial?.colorPiel && regexHex.test(datos.avatarInicial.colorPiel)
+            ? datos.avatarInicial.colorPiel
+            : '#f1c27d',
+        colorRopa:
+          datos.avatarInicial?.colorRopa && regexHex.test(datos.avatarInicial.colorRopa)
+            ? datos.avatarInicial.colorRopa
+            : '#003366',
+        ropaId: ropaIdValido,
+      },
     });
 
     const token = this.generarToken(nuevoUsuario.id, nuevoUsuario.nombreUsuario);

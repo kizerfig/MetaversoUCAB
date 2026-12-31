@@ -12,6 +12,8 @@ export interface EventosCliente {
   'minijuego:control-salas': undefined;
   'monedas:actualizadas': number;
   'avatar:actualizado': ConfiguracionAvatar;
+  'sesion:actualizada': { autenticado: boolean; nombreUsuario?: string };
+  'menu:abrir-acceso': { vista?: 'inicio' | 'login' | 'registro' };
   'notificacion:mostrar': string;
 }
 

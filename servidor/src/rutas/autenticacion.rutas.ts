@@ -13,10 +13,15 @@ const servicioAutenticacion = new ServicioAutenticacion(repositorioUsuario);
 
 router.post('/registro', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { nombreUsuario, correo, contrasena } = req.body as {
+    const { nombreUsuario, correo, contrasena, avatarInicial } = req.body as {
       nombreUsuario?: string;
       correo?: string;
       contrasena?: string;
+      avatarInicial?: {
+        colorPiel?: string;
+        colorRopa?: string;
+        ropaId?: string;
+      };
     };
 
     if (!nombreUsuario || !correo || !contrasena) {
@@ -33,6 +38,7 @@ router.post('/registro', async (req: Request, res: Response): Promise<void> => {
       nombreUsuario,
       correo,
       contrasena,
+      avatarInicial,
     });
 
     const respuesta: RespuestaApi<ResultadoAutenticacion> = {

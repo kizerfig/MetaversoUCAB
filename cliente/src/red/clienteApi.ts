@@ -3,6 +3,40 @@ import { RespuestaApi } from '../../../compartido/tipos/red';
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const CLAVE_SESION = 'metaverso_ucab_sesion';
+const CLAVE_RECORDADOS = 'metaverso_ucab_personajes_recordados';
+
+export interface PersonajeRecordado {
+  readonly nombreUsuario: string;
+  readonly correo: string;
+  readonly avatar: ConfiguracionAvatar;
+  readonly ultimoAcceso: number;
+}
+
+export function obtenerPersonajesRecordados(): PersonajeRecordado[] {
+  const crudo = localStorage.getItem(CLAVE_RECORDADOS);
+  if (!crudo) return [];
+  try {
+    const lista = JSON.parse(crudo) as PersonajeRecordado[];
+    return Array.isArray(lista) ? lista : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarPersonajeRecordado(personaje: PersonajeRecordado): void {
+  const actuales = obtenerPersonajesRecordados().filter(
+    (p) => p.nombreUsuario.toLowerCase() !== personaje.nombreUsuario.toLowerCase()
+  );
+  const actualizados = [personaje, ...actuales].slice(0, 4);
+  localStorage.setItem(CLAVE_RECORDADOS, JSON.stringify(actualizados));
+}
+
+export function olvidarPersonajeRecordado(nombreUsuario: string): void {
+  const filtrados = obtenerPersonajesRecordados().filter(
+    (p) => p.nombreUsuario.toLowerCase() !== nombreUsuario.toLowerCase()
+  );
+  localStorage.setItem(CLAVE_RECORDADOS, JSON.stringify(filtrados));
+}
 
 export interface SesionGuardada {
   readonly token: string;
@@ -66,12 +100,17 @@ export async function iniciarSesionApi(
 export async function registrarUsuarioApi(
   nombreUsuario: string,
   correo: string,
-  contrasena: string
+  contrasena: string,
+  avatarInicial?: {
+    readonly colorPiel?: string;
+    readonly colorRopa?: string;
+    readonly ropaId: string;
+  }
 ): Promise<RespuestaApi<SesionGuardada>> {
   const resp = await fetch(`${API_URL}/api/autenticacion/registro`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombreUsuario, correo, contrasena }),
+    body: JSON.stringify({ nombreUsuario, correo, contrasena, avatarInicial }),
   });
   return (await resp.json()) as RespuestaApi<SesionGuardada>;
 }
