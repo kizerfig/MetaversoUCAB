@@ -18,54 +18,63 @@ import {
  * Funciona sobre el lienzo de Phaser 3 sin acoplarse a las escenas gracias a busEventos.
  */
 export function inicializarBarraHud(): void {
+  if (!document.getElementById('fuente-limpia-ucab')) {
+    const link = document.createElement('link');
+    link.id = 'fuente-limpia-ucab';
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';
+    document.head.appendChild(link);
+  }
+
   const hud = document.createElement('div');
   hud.id = 'hud-metaverso';
   hud.style.cssText =
-    'position:fixed;inset:0;pointer-events:none;z-index:1000;font-family:system-ui,-apple-system,sans-serif;';
+    "position:fixed;inset:0;pointer-events:none;z-index:1000;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;";
 
   hud.innerHTML = `
     <!-- Barra superior -->
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;gap:12px;">
-      <div id="hud-titulo-sala" style="pointer-events:auto;background:rgba(15,23,42,0.88);color:#f8fafc;border:2px solid #eab308;padding:8px 16px;border-radius:999px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,0.35);">
+      <div id="hud-titulo-sala" style="pointer-events:auto;background:rgba(15,23,42,0.92);color:#fde047;border:2px solid #eab308;border-radius:10px;padding:8px 16px;font-weight:800;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,0.4);">
         🗺️ Mapa del Campus UCAB Guayana
       </div>
 
       <div style="pointer-events:auto;display:flex;align-items:center;gap:10px;">
-        <div id="hud-monedas" style="background:rgba(15,23,42,0.9);color:#fde047;border:1.5px solid #ca8a04;padding:7px 14px;border-radius:999px;font-weight:800;font-size:14px;">
+        <div id="hud-monedas" style="background:rgba(15,23,42,0.92);color:#fde047;border:2px solid #ca8a04;border-radius:10px;padding:7px 14px;font-weight:800;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,0.4);">
           🪙 0
         </div>
-        <button id="hud-btn-inventario" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;">
+        <button id="hud-btn-inventario" style="font-family:inherit;background:#14532d;color:#dcfce7;border:2px solid #4ade80;border-radius:10px;padding:8px 14px;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,0.4);">
           🎒 Avatar e Inventario
         </button>
-        <button id="hud-btn-sesion" style="background:#eab308;color:#0f172a;border:none;padding:8px 14px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer;">
+        <button id="hud-btn-sesion" style="font-family:inherit;background:#eab308;color:#0f172a;border:2px solid #fef08a;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12.5px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,0.4);">
           🔐 Iniciar Sesión
         </button>
       </div>
     </div>
 
     <!-- Notificación flotante -->
-    <div id="hud-toast" style="display:none;position:fixed;top:68px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.95);color:#f8fafc;border:2px solid #38bdf8;padding:10px 20px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:0 12px 28px rgba(0,0,0,0.45);"></div>
+    <div id="hud-toast" style="display:none;position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fef08a;border:2px solid #eab308;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;box-shadow:0 10px 24px rgba(0,0,0,0.5);"></div>
 
-    <!-- Barra inferior de acciones rápidas estilo Club Penguin -->
-    <div id="hud-dock-inferior" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(15,23,42,0.92);border:2px solid #334155;padding:8px 14px;border-radius:16px;gap:8px;align-items:center;box-shadow:0 14px 32px rgba(0,0,0,0.5);">
-      <button id="hud-btn-mapa" style="background:#1d4ed8;color:#fff;border:none;padding:8px 13px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+    <!-- Barra inferior de acciones rápidas -->
+    <div id="hud-dock-inferior" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);pointer-events:auto;background:rgba(15,23,42,0.94);border:2px solid #eab308;border-radius:14px;padding:8px 14px;gap:8px;align-items:center;box-shadow:0 12px 28px rgba(0,0,0,0.55);">
+      <button id="hud-btn-mapa" style="font-family:inherit;background:#b85d3b;color:#fff;border:1.5px solid #fde047;border-radius:9px;padding:7px 13px;font-weight:700;font-size:12.5px;cursor:pointer;">
         🗺️ Mapa
       </button>
-      <div style="width:1px;height:24px;background:#334155;margin:0 4px;"></div>
-      <button data-accion="saludando" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:8px 12px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;">
+      <div style="width:1px;height:24px;background:#334155;margin:0 2px;"></div>
+      <button data-accion="saludando" style="font-family:inherit;background:#1e293b;color:#f8fafc;border:1.5px solid #475569;border-radius:9px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer;">
         👋 Saludar
       </button>
-      <button data-accion="bailando" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:8px 12px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;">
+      <button data-accion="bailando" style="font-family:inherit;background:#1e293b;color:#f8fafc;border:1.5px solid #475569;border-radius:9px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer;">
         💃 Bailar
       </button>
-      <button data-accion="sentado" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:8px 12px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;">
+      <button data-accion="sentado" style="font-family:inherit;background:#1e293b;color:#f8fafc;border:1.5px solid #475569;border-radius:9px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer;">
         🪑 Sentarse
       </button>
-      <div style="width:1px;height:24px;background:#334155;margin:0 4px;"></div>
-      <button data-emoji="😄" style="background:#1e293b;border:1px solid #475569;padding:6px 10px;border-radius:10px;font-size:16px;cursor:pointer;">😄</button>
-      <button data-emoji="❤️" style="background:#1e293b;border:1px solid #475569;padding:6px 10px;border-radius:10px;font-size:16px;cursor:pointer;">❤️</button>
-      <button data-emoji="📚" style="background:#1e293b;border:1px solid #475569;padding:6px 10px;border-radius:10px;font-size:16px;cursor:pointer;">📚</button>
-      <button data-emoji="❓" style="background:#1e293b;border:1px solid #475569;padding:6px 10px;border-radius:10px;font-size:16px;cursor:pointer;">❓</button>
+      <div style="width:1px;height:24px;background:#334155;margin:0 2px;"></div>
+      <button data-emoji="😄" style="background:#1e293b;border:1.5px solid #475569;border-radius:9px;padding:5px 10px;font-size:16px;cursor:pointer;">😄</button>
+      <button data-emoji="❤️" style="background:#1e293b;border:1.5px solid #475569;border-radius:9px;padding:5px 10px;font-size:16px;cursor:pointer;">❤️</button>
+      <button data-emoji="📚" style="background:#1e293b;border:1.5px solid #475569;border-radius:9px;padding:5px 10px;font-size:16px;cursor:pointer;">📚</button>
+      <button data-emoji="❓" style="background:#1e293b;border:1.5px solid #475569;border-radius:9px;padding:5px 10px;font-size:16px;cursor:pointer;">❓</button>
     </div>
   `;
 

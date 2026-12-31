@@ -50,18 +50,20 @@ export class EscenaSala extends Phaser.Scene {
     // Título en la pared de la sala
     this.add
       .text(640, 56, this.configSala.titulo, {
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: "'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif",
         fontSize: '24px',
         fontStyle: 'bold',
         color: '#ffffff',
+        resolution: 2,
       })
       .setOrigin(0.5);
 
     this.add
       .text(640, 92, this.configSala.subtitulo, {
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: "'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif",
         fontSize: '14px',
         color: '#e2e8f0',
+        resolution: 2,
       })
       .setOrigin(0.5);
 
@@ -74,12 +76,13 @@ export class EscenaSala extends Phaser.Scene {
 
       const texto = this.add
         .text(obs.x, obs.y, obs.etiqueta, {
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: "'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif",
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#ffffff',
           align: 'center',
           wordWrap: { width: obs.ancho - 16 },
+          resolution: 2,
         })
         .setOrigin(0.5);
       texto.setDepth(obs.y + obs.alto / 2 - 9);
@@ -165,13 +168,14 @@ export class EscenaSala extends Phaser.Scene {
 
     const etiqueta = this.add
       .text(zona.x, zona.y, zona.etiqueta, {
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: "'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif",
         fontSize: '12px',
         fontStyle: 'bold',
         color: '#0f172a',
-        backgroundColor: 'rgba(255,255,255,0.86)',
-        padding: { x: 6, y: 3 },
+        backgroundColor: 'rgba(255,255,255,0.88)',
+        padding: { x: 7, y: 4 },
         align: 'center',
+        resolution: 2,
       })
       .setOrigin(0.5);
     etiqueta.setDepth(3);
