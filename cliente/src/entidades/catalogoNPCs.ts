@@ -7,6 +7,13 @@ export interface PuntoPatrulla {
   readonly y: number;
 }
 
+export interface AreaMovimientoNPC {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
 export type AccionDialogoNPC =
   | { readonly tipo: 'minijuego-control-salas'; readonly etiqueta: string }
   | { readonly tipo: 'minijuego-fuentes'; readonly etiqueta: string }
@@ -30,6 +37,10 @@ export interface ConfiguracionNPC {
   readonly acciones?: readonly AccionDialogoNPC[];
   readonly frasesReactivas?: readonly string[];
   readonly rutaPatrulla?: readonly PuntoPatrulla[];
+  /** Si es true, camina libremente por toda la sala rodeando muebles y paredes. */
+  readonly pasearTodaLaSala?: boolean;
+  /** Área libre opcional (si no usa pasearTodaLaSala). */
+  readonly areaMovimiento?: AreaMovimientoNPC;
 }
 
 /**
@@ -81,12 +92,7 @@ export const CATALOGO_NPCS: readonly ConfiguracionNPC[] = [
       'Revisa bien las fuentes antes de entregar la tesis.',
       'Dicen que hay un Carnet Dorado por las estanterías.',
     ],
-    rutaPatrulla: [
-      { x: 820, y: 415 },
-      { x: 820, y: 560 },
-      { x: 740, y: 560 },
-      { x: 740, y: 415 },
-    ],
+    pasearTodaLaSala: true,
   },
 
   // =========================================================================
@@ -132,12 +138,7 @@ export const CATALOGO_NPCS: readonly ConfiguracionNPC[] = [
       '¿Necesitas info de becas o bienestar? Pregunta al Prof. Andrés.',
       '¡Gracias por apoyar los ODS en la UCAB!',
     ],
-    rutaPatrulla: [
-      { x: 820, y: 395 },
-      { x: 820, y: 550 },
-      { x: 500, y: 550 },
-      { x: 500, y: 425 },
-    ],
+    pasearTodaLaSala: true,
   },
 ];
 

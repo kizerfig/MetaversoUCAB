@@ -142,12 +142,25 @@ export class EscenaSala extends Phaser.Scene {
       sesion?.usuario.avatar ?? undefined
     );
 
-    // Crear NPCs vivos (guía y reactivo) de la sala actual
+    // Crear NPCs vivos (guía y reactivo) con navegación libre por toda la sala
+    const limitesNavegacionNPC = {
+      minX: 52,
+      maxX: 1228,
+      minY: this.configSala.limiteSuperiorPisoY + 52,
+      maxY: 632,
+      obstaculos: this.configSala.obstaculos,
+    };
+
     this.npcs = obtenerNPCsPorSala(this.configSala.id).map(
       (configNpc) =>
-        new NPC(this, configNpc, (npcClickeado) => {
-          this.manejarInteraccionNPC(npcClickeado);
-        })
+        new NPC(
+          this,
+          configNpc,
+          (npcClickeado) => {
+            this.manejarInteraccionNPC(npcClickeado);
+          },
+          limitesNavegacionNPC
+        )
     );
 
     this.physics.add.collider(this.jugador, grupoObstaculos);

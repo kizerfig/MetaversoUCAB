@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import { ConfiguracionNPC, PuntoPatrulla } from './catalogoNPCs';
+import {
+  generarPaseoAleatorioEnSala,
+  LimitesNavegacionSala,
+} from './navegacionSala';
 
 type DireccionNPC = 'abajo' | 'izquierda' | 'derecha' | 'arriba';
 
@@ -35,6 +39,8 @@ export class NPC extends Phaser.GameObjects.Container {
 
   private readonly temporizadores: Phaser.Time.TimerEvent[] = [];
   private timerOcultarBurbuja?: Phaser.Time.TimerEvent;
+  private readonly limitesNavegacion?: LimitesNavegacionSala;
+  private colaWaypoints: PuntoPatrulla[] = [];
   private indicePatrulla = 0;
   private objetivoActual: PuntoPatrulla | null = null;
   private esperandoEnPunto = false;
@@ -48,10 +54,12 @@ export class NPC extends Phaser.GameObjects.Container {
   constructor(
     scene: Phaser.Scene,
     configuracion: ConfiguracionNPC,
-    alInteractuar: (npc: NPC) => void
+    alInteractuar: (npc: NPC) => void,
+    limitesNavegacion?: LimitesNavegacionSala
   ) {
     super(scene, configuracion.x, configuracion.y);
     this.configuracion = configuracion;
+    this.limitesNavegacion = limitesNavegacion;
 
     this.sombraSuelo = scene.add.ellipse(0, 1, 32, 11, 0x0f172a, 0.3);
 
@@ -233,36 +241,77 @@ export class NPC extends Phaser.GameObjects.Container {
   }
 
   private iniciarComportamientoReactivo(): void {
-    const ruta = this.configuracion.rutaPatrulla;
-    if (ruta && ruta.length > 1) {
-      this.indicePatrulla = 1;
-      this.objetivoActual = ruta[this.indicePatrulla];
-    }
+    this.objetivoActual = this.elegirSiguienteDestino();
 
     // Primer saludo breve al entrar a la sala para sentirse vivo desde el inicio
-    const saludoInicial = this.scene.time.delayedCall(1400, () => {
-      this.hablarFraseAleatoria();
-    });
+    const saludoInicial = this.scene.time.delayedCall(
+      Phaser.Math.Between(1200, 2200),
+      () => {
+        this.hablarFraseAleatoria();
+        this.programarSiguienteFrase();
+      }
+    );
     this.temporizadores.push(saludoInicial);
+  }
 
-    // Diálogos periódicos automáticos
-    const cicloFrases = this.scene.time.addEvent({
-      delay: 7500,
-      loop: true,
-      callback: () => {
-        if (!document.querySelector('[data-modal-activo="true"]')) {
-          this.hablarFraseAleatoria();
-        }
-      },
+  private programarSiguienteFrase(): void {
+    const espera = Phaser.Math.Between(6500, 11000);
+    const timer = this.scene.time.delayedCall(espera, () => {
+      if (!document.querySelector('[data-modal-activo="true"]')) {
+        this.hablarFraseAleatoria();
+      }
+      this.programarSiguienteFrase();
     });
-    this.temporizadores.push(cicloFrases);
+    this.temporizadores.push(timer);
+  }
+
+  private elegirSiguienteDestino(): PuntoPatrulla | null {
+    // 1. Si hay waypoints pendientes de la ruta actual (rodeando muebles), continúa
+    if (this.colaWaypoints.length > 0) {
+      return this.colaWaypoints.shift() ?? null;
+    }
+
+    // 2. Paseo libre por toda la sala esquivando obstáculos con BFS
+    if (this.configuracion.pasearTodaLaSala && this.limitesNavegacion) {
+      const nuevaRuta = generarPaseoAleatorioEnSala(
+        { x: this.x, y: this.y },
+        this.limitesNavegacion
+      );
+      if (nuevaRuta.length > 0) {
+        this.colaWaypoints = [...nuevaRuta];
+        return this.colaWaypoints.shift() ?? null;
+      }
+    }
+
+    // 3. Área libre específica
+    const area = this.configuracion.areaMovimiento;
+    if (area) {
+      let candidatoX = this.x;
+      let candidatoY = this.y;
+      for (let intento = 0; intento < 8; intento++) {
+        candidatoX = Phaser.Math.Between(area.minX, area.maxX);
+        candidatoY = Phaser.Math.Between(area.minY, area.maxY);
+        if (Math.hypot(candidatoX - this.x, candidatoY - this.y) >= 75) {
+          break;
+        }
+      }
+      return { x: candidatoX, y: candidatoY };
+    }
+
+    // 4. Ruta fija opcional
+    const ruta = this.configuracion.rutaPatrulla;
+    if (ruta && ruta.length > 1) {
+      this.indicePatrulla = (this.indicePatrulla + 1) % ruta.length;
+      return ruta[this.indicePatrulla];
+    }
+
+    return null;
   }
 
   public actualizar(delta: number): void {
     if (this.configuracion.tipo !== 'reactivo') return;
 
-    const ruta = this.configuracion.rutaPatrulla;
-    if (!ruta || ruta.length < 2 || !this.objetivoActual || this.esperandoEnPunto) {
+    if (!this.objetivoActual || this.esperandoEnPunto) {
       return;
     }
 
@@ -277,14 +326,23 @@ export class NPC extends Phaser.GameObjects.Container {
 
     if (distancia < 5) {
       this.setPosition(this.objetivoActual.x, this.objetivoActual.y);
+
+      // Si es un punto intermedio para rodear un mueble, sigue caminando sin detenerse
+      if (this.colaWaypoints.length > 0) {
+        this.objetivoActual = this.colaWaypoints.shift() ?? null;
+        return;
+      }
+
       this.cuadroPaso = 0;
-      this.direccionActual = 'abajo';
+      // Al llegar al destino final, pausa mirando en una dirección variada
+      const direccionesPausa: DireccionNPC[] = ['abajo', 'abajo', 'izquierda', 'derecha'];
+      this.direccionActual =
+        direccionesPausa[Math.floor(Math.random() * direccionesPausa.length)];
       this.refrescarSprite();
       this.esperandoEnPunto = true;
 
-      const pausa = this.scene.time.delayedCall(2600, () => {
-        this.indicePatrulla = (this.indicePatrulla + 1) % ruta.length;
-        this.objetivoActual = ruta[this.indicePatrulla];
+      const pausa = this.scene.time.delayedCall(Phaser.Math.Between(1500, 4200), () => {
+        this.objetivoActual = this.elegirSiguienteDestino();
         this.esperandoEnPunto = false;
       });
       this.temporizadores.push(pausa);
