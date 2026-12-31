@@ -41,6 +41,14 @@ export const PALABRAS_PROHIBIDAS = [
   'mmg',
   'hdp',
   'wtf',
+  'huevon',
+  'huevonada',
+  'guevonada',
+  'perra',
+  'fuck',
+  'pinga',
+  'pene',
+  'dick',
 ] as const;
 
 export type PalabraProhibida = (typeof PALABRAS_PROHIBIDAS)[number];
