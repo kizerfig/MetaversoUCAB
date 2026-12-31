@@ -8,6 +8,11 @@ export interface CrearUsuarioDTO {
   readonly nombreUsuario: string;
   readonly correo: string;
   readonly contrasenaHash: string;
+  readonly avatarInicial?: {
+    readonly colorPiel?: string;
+    readonly colorRopa?: string;
+    readonly ropaId?: string;
+  };
 }
 
 export interface ActualizarUsuarioDTO {
@@ -46,14 +51,17 @@ export class RepositorioUsuario extends RepositorioBase<
   }
 
   async crear(datos: CrearUsuarioDTO): Promise<UsuarioConAvatar> {
-    // Crea el usuario junto con su avatar inicial por defecto en una sola operación atómica
     return prisma.usuario.create({
       data: {
         nombreUsuario: datos.nombreUsuario,
         correo: datos.correo,
         contrasenaHash: datos.contrasenaHash,
         avatar: {
-          create: {},
+          create: {
+            ...(datos.avatarInicial?.colorPiel ? { colorPiel: datos.avatarInicial.colorPiel } : {}),
+            ...(datos.avatarInicial?.colorRopa ? { colorRopa: datos.avatarInicial.colorRopa } : {}),
+            ...(datos.avatarInicial?.ropaId ? { ropaId: datos.avatarInicial.ropaId } : {}),
+          },
         },
       },
       include: { avatar: true },

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { IdSala, SALAS_ACTIVAS } from '../../../compartido/constantes/salas';
+import { CATALOGO_PERSONAJES_POKEMON } from '../entidades/catalogoSpritesPokemon';
 import { Jugador } from '../entidades/Jugador';
 import { busEventos } from '../red/BusEventos';
 import { obtenerSesionLocal, recogerObjetoSalaApi } from '../red/clienteApi';
@@ -26,7 +27,25 @@ export class EscenaSala extends Phaser.Scene {
     this.zonaActivaActual = null;
   }
 
+  preload(): void {
+    for (const personaje of CATALOGO_PERSONAJES_POKEMON) {
+      if (!this.textures.exists(personaje.clavePhaserWalk)) {
+        this.load.spritesheet(personaje.clavePhaserWalk, personaje.rutaWalkPng, {
+          frameWidth: 64,
+          frameHeight: 64,
+        });
+      }
+    }
+  }
+
   create(): void {
+    for (const personaje of CATALOGO_PERSONAJES_POKEMON) {
+      if (this.textures.exists(personaje.clavePhaserWalk)) {
+        this.textures
+          .get(personaje.clavePhaserWalk)
+          .setFilter(Phaser.Textures.FilterMode.NEAREST);
+      }
+    }
     busEventos.emitir('sala:cambiada', {
       titulo: this.configSala.titulo,
       enSalaJugable: true,
