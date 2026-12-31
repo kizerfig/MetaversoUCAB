@@ -1,18 +1,11 @@
 import { AccionAvatar } from '../../../../compartido/tipos/juego';
-import {
-  CATALOGO_PERSONAJES_POKEMON,
-  resolverPersonajePokemon,
-} from '../../entidades/catalogoSpritesPokemon';
 import { busEventos } from '../../red/BusEventos';
 import {
-  actualizarAvatarSesionLocal,
   actualizarMonedasSesionLocal,
   cerrarSesionLocal,
-  comprarItemApi,
-  guardarAvatarApi,
-  obtenerInventarioApi,
   obtenerSesionLocal,
 } from '../../red/clienteApi';
+import { abrirModalAvatarEInventario } from '../inventario/ModalAvatarEInventario';
 
 /**
  * HUD superior e inferior con colores planos fijos y contraste limpio.
@@ -138,12 +131,6 @@ export function inicializarBarraHud(): void {
   });
 
   elBtnInventario.addEventListener('click', () => {
-    const sesion = obtenerSesionLocal();
-    if (!sesion) {
-      mostrarToast('🔐 Crea tu personaje o inicia sesión primero.');
-      busEventos.emitir('menu:abrir-acceso', { vista: 'inicio' });
-      return;
-    }
     void abrirModalAvatarEInventario();
   });
 
@@ -164,149 +151,4 @@ export function inicializarBarraHud(): void {
   busEventos.suscribir('notificacion:mostrar', (mensaje) => {
     mostrarToast(mensaje);
   });
-}
-
-async function abrirModalAvatarEInventario(): Promise<void> {
-  document.getElementById('modal-inventario-ucab')?.remove();
-  const modal = document.createElement('div');
-  modal.id = 'modal-inventario-ucab';
-  modal.setAttribute('data-modal-activo', 'true');
-  modal.style.cssText =
-    "position:fixed;inset:0;background-color:rgba(5,59,94,0.88);display:flex;align-items:center;justify-content:center;z-index:5000;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;padding:16px;";
-
-  modal.innerHTML = `<div style="background-color:#0b7bc1;color:#ffffff;border:3px solid #ffffff;padding:24px;border-radius:14px;font-weight:700;">Cargando inventario...</div>`;
-  document.body.appendChild(modal);
-
-  const res = await obtenerInventarioApi();
-  const sesion = obtenerSesionLocal();
-  if (!res.exito || !res.datos || !sesion) {
-    modal.remove();
-    busEventos.emitir('notificacion:mostrar', '⚠️ Error al cargar inventario.');
-    return;
-  }
-
-  const datos = res.datos;
-  const avatarActual = sesion.usuario.avatar ?? {
-    colorPiel: '#f1c27d',
-    colorRopa: '#003366',
-    ropaId: 'chico-hilbert',
-    accesorioId: null,
-  };
-  let ropaSeleccionada = resolverPersonajePokemon(avatarActual.ropaId).ropaId;
-  const codigosPoseidos = new Set(datos.items.map((i) => i.codigo));
-
-  const pintarModal = (): void => {
-    const actual = resolverPersonajePokemon(ropaSeleccionada);
-
-    modal.innerHTML = `
-      <div style="background-color:#0b7bc1;color:#ffffff;border:3px solid #ffffff;border-radius:18px;max-width:800px;width:100%;max-height:88vh;overflow-y:auto;padding:22px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #63c2ff;padding-bottom:12px;margin-bottom:16px;">
-          <div>
-            <h3 style="margin:0;font-size:20px;color:#ffffff;">🎒 Mi Personaje Pokémon e Inventario</h3>
-            <p style="margin:4px 0 0;font-size:13.5px;color:#ffffff;">Saldo disponible: <strong style="color:#ffd43b;">🪙 ${datos.monedas} monedas</strong></p>
-          </div>
-          <button id="cerrar-inv" style="background-color:#053b5e;border:2px solid #ffffff;color:#ffffff;border-radius:8px;padding:5px 12px;font-weight:800;cursor:pointer;">✕</button>
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:18px;">
-          <!-- Columna Personaje 1:1 -->
-          <div style="background-color:#07598c;padding:16px;border-radius:14px;border:2px solid #63c2ff;">
-            <h4 style="margin:0 0 12px;color:#ffd43b;">Personaje Pokémon 1:1</h4>
-            <div style="text-align:center;margin-bottom:12px;">
-              <img src="${actual.rutaTrainerPng}" style="height:106px;image-rendering:pixelated;" alt="${actual.nombre}" />
-              <div style="font-weight:800;font-size:14px;margin-top:4px;">${actual.nombre}</div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">
-              ${CATALOGO_PERSONAJES_POKEMON.map(
-                (p) => `
-                <button type="button" data-elegir-poke="${p.ropaId}" style="padding:6px;border-radius:8px;cursor:pointer;background-color:${
-                  ropaSeleccionada === p.ropaId ? '#ffd43b' : '#053b5e'
-                };color:${
-                  ropaSeleccionada === p.ropaId ? '#0f172a' : '#ffffff'
-                };border:2px solid #ffffff;font-size:11.5px;font-weight:800;">
-                  ${p.nombre.split(' ')[0]}
-                </button>
-              `
-              ).join('')}
-            </div>
-
-            <button id="btn-guardar-avatar" style="width:100%;background-color:#159960;color:#ffffff;border:2px solid #0a5232;border-bottom:4px solid #0a5232;padding:10px;border-radius:10px;font-weight:800;cursor:pointer;">
-              Guardar Personaje
-            </button>
-
-            <h4 style="margin:18px 0 8px;color:#ffd43b;font-size:14px;">Mis Objetos (${datos.items.length})</h4>
-            <div style="font-size:13px;color:#ffffff;display:flex;flex-direction:column;gap:5px;">
-              ${
-                datos.items.length === 0
-                  ? '<span>Aún no tienes objetos. Juega minijuegos o explora las salas.</span>'
-                  : datos.items.map((i) => `<div>• <strong>${i.nombre}</strong> (${i.categoria})</div>`).join('')
-              }
-            </div>
-          </div>
-
-          <!-- Columna Tienda -->
-          <div style="background-color:#07598c;padding:16px;border-radius:14px;border:2px solid #63c2ff;">
-            <h4 style="margin:0 0 12px;color:#ffd43b;">Catálogo UCAB (Canjea tus monedas ODS)</h4>
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              ${datos.catalogo
-                .filter((c) => c.categoria !== 'objeto_sala')
-                .map((item) => {
-                  const yaTiene = codigosPoseidos.has(item.codigo) || item.precio === 0;
-                  return `
-                    <div style="display:flex;justify-content:space-between;align-items:center;background-color:#053b5e;padding:10px 12px;border-radius:10px;border:1.5px solid #63c2ff;">
-                      <div>
-                        <div style="font-weight:800;font-size:13.5px;color:#ffffff;">${item.nombre}</div>
-                        <div style="font-size:12px;color:#d8f1ff;">${item.descripcion ?? ''}</div>
-                      </div>
-                      ${
-                        yaTiene
-                          ? `<span style="font-size:12px;color:#ffd43b;font-weight:800;">✔ Desbloqueado</span>`
-                          : `<button data-comprar="${item.codigo}" style="background-color:#ffd43b;color:#0f172a;border:2px solid #ffffff;padding:6px 12px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;">🪙 ${item.precio}</button>`
-                      }
-                    </div>
-                  `;
-                })
-                .join('')}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    modal.querySelector('#cerrar-inv')?.addEventListener('click', () => modal.remove());
-
-    modal.querySelectorAll<HTMLButtonElement>('[data-elegir-poke]').forEach((b) => {
-      b.addEventListener('click', () => {
-        ropaSeleccionada = b.dataset.elegirPoke ?? 'chico-hilbert';
-        pintarModal();
-      });
-    });
-
-    modal.querySelector('#btn-guardar-avatar')?.addEventListener('click', async () => {
-      const r = await guardarAvatarApi({ ropaId: ropaSeleccionada });
-      if (r.exito && r.datos) {
-        actualizarAvatarSesionLocal(r.datos);
-        busEventos.emitir('avatar:actualizado', r.datos);
-        busEventos.emitir('notificacion:mostrar', '✅ Personaje Pokémon actualizado.');
-        modal.remove();
-      }
-    });
-
-    modal.querySelectorAll<HTMLButtonElement>('[data-comprar]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const codigo = btn.dataset.comprar!;
-        const r = await comprarItemApi(codigo);
-        if (r.exito && r.datos) {
-          busEventos.emitir('monedas:actualizadas', r.datos.monedasRestantes);
-          busEventos.emitir('notificacion:mostrar', `🛍️ ¡Compraste ${codigo}!`);
-          void abrirModalAvatarEInventario();
-        } else {
-          busEventos.emitir('notificacion:mostrar', `⚠️ ${r.mensaje ?? 'No se pudo comprar'}`);
-        }
-      });
-    });
-  };
-
-  pintarModal();
 }

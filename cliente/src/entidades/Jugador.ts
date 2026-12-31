@@ -119,6 +119,21 @@ export class Jugador extends Phaser.GameObjects.Container {
     const fila = FILA_POR_DIRECCION[this.direccionActual];
     const frameIndex = fila * 4 + (this.cuadroPaso % 4);
     this.spritePokemon.setTexture(personaje.clavePhaserWalk, frameIndex);
+
+    // Refleja el color de ropa elegido en el distintivo del nombre (con contraste legible)
+    const colorHex = this.configAvatar.colorRopa || '#053b5e';
+    this.etiquetaNombre.setBackgroundColor(colorHex);
+    this.etiquetaNombre.setColor(Jugador.calcularColorTextoLegible(colorHex));
+  }
+
+  private static calcularColorTextoLegible(hex: string): string {
+    const limpio = hex.replace('#', '');
+    if (limpio.length !== 6) return '#ffffff';
+    const r = parseInt(limpio.slice(0, 2), 16);
+    const g = parseInt(limpio.slice(2, 4), 16);
+    const b = parseInt(limpio.slice(4, 6), 16);
+    const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminancia > 0.65 ? '#0f172a' : '#ffffff';
   }
 
   public actualizarApariencia(nuevaConfig: Partial<ConfiguracionAvatar>): void {
