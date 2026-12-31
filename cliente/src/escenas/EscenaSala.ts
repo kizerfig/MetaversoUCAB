@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { IdSala, SALAS_ACTIVAS } from '../../../compartido/constantes/salas';
+import { AccionDialogoNPC, obtenerNPCsPorSala } from '../entidades/catalogoNPCs';
 import { CATALOGO_PERSONAJES_POKEMON } from '../entidades/catalogoSpritesPokemon';
 import { Jugador } from '../entidades/Jugador';
+import { NPC } from '../entidades/NPC';
+import { abrirModalDialogoNPC } from '../interfaz/dialogos/ModalDialogoNPC';
 import { busEventos } from '../red/BusEventos';
 import { obtenerSesionLocal, recogerObjetoSalaApi } from '../red/clienteApi';
 import {
@@ -13,6 +16,7 @@ import {
 export class EscenaSala extends Phaser.Scene {
   private configSala!: ConfiguracionSala2D;
   private jugador!: Jugador;
+  private npcs: NPC[] = [];
   private indicadorClick!: Phaser.GameObjects.Arc;
   private zonaActivaActual: string | null = null;
   private desuscribirEventos: Array<() => void> = [];
@@ -31,6 +35,14 @@ export class EscenaSala extends Phaser.Scene {
     for (const personaje of CATALOGO_PERSONAJES_POKEMON) {
       if (!this.textures.exists(personaje.clavePhaserWalk)) {
         this.load.spritesheet(personaje.clavePhaserWalk, personaje.rutaWalkPng, {
+          frameWidth: 64,
+          frameHeight: 64,
+        });
+      }
+    }
+    for (const npc of obtenerNPCsPorSala(this.configSala.id)) {
+      if (!this.textures.exists(npc.clavePhaserWalk)) {
+        this.load.spritesheet(npc.clavePhaserWalk, npc.rutaWalkPng, {
           frameWidth: 64,
           frameHeight: 64,
         });
@@ -130,27 +142,41 @@ export class EscenaSala extends Phaser.Scene {
       sesion?.usuario.avatar ?? undefined
     );
 
+    // Crear NPCs vivos (guía y reactivo) de la sala actual
+    this.npcs = obtenerNPCsPorSala(this.configSala.id).map(
+      (configNpc) =>
+        new NPC(this, configNpc, (npcClickeado) => {
+          this.manejarInteraccionNPC(npcClickeado);
+        })
+    );
+
     this.physics.add.collider(this.jugador, grupoObstaculos);
 
     // Click-to-Move sobre el suelo
-    this.input.on('pointerdown', (puntero: Phaser.Input.Pointer) => {
-      // No mover si existe un modal abierto encima del canvas
-      if (document.querySelector('[data-modal-activo="true"]')) return;
+    this.input.on(
+      'pointerdown',
+      (puntero: Phaser.Input.Pointer, objetosSobre: Phaser.GameObjects.GameObject[]) => {
+        // No mover si existe un modal abierto encima del canvas o si se hizo clic en un NPC
+        if (document.querySelector('[data-modal-activo="true"]')) return;
+        if (objetosSobre.length > 0) return;
 
-      const destinoX = Phaser.Math.Clamp(puntero.worldX, 36, 1244);
-      const destinoY = Phaser.Math.Clamp(
-        puntero.worldY,
-        this.configSala.limiteSuperiorPisoY + 12,
-        695
-      );
+        const destinoX = Phaser.Math.Clamp(puntero.worldX, 36, 1244);
+        const destinoY = Phaser.Math.Clamp(
+          puntero.worldY,
+          this.configSala.limiteSuperiorPisoY + 12,
+          695
+        );
 
-      this.mostrarEfectoClick(destinoX, destinoY);
-      this.jugador.moverHacia(destinoX, destinoY);
-    });
+        this.mostrarEfectoClick(destinoX, destinoY);
+        this.jugador.moverHacia(destinoX, destinoY);
+      }
+    );
 
     this.conectarEventosHud();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.npcs.forEach((npc) => npc.limpiar());
+      this.npcs = [];
       this.desuscribirEventos.forEach((fn) => fn());
       this.desuscribirEventos = [];
     });
@@ -235,7 +261,41 @@ export class EscenaSala extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     this.jugador.actualizar(delta);
+    this.npcs.forEach((npc) => npc.actualizar(delta));
     this.verificarZonasEnSuelo();
+  }
+
+  private manejarInteraccionNPC(npc: NPC): void {
+    if (npc.configuracion.tipo === 'reactivo') {
+      npc.hablarFraseAleatoria();
+      return;
+    }
+
+    this.jugador.detenerMovimiento('quieto');
+    abrirModalDialogoNPC({
+      npc: npc.configuracion,
+      alEjecutarAccion: (accion) => this.ejecutarAccionDialogoNPC(accion),
+    });
+  }
+
+  private ejecutarAccionDialogoNPC(accion: AccionDialogoNPC): void {
+    switch (accion.tipo) {
+      case 'minijuego-control-salas':
+        busEventos.emitir('minijuego:control-salas', undefined);
+        break;
+      case 'minijuego-fuentes':
+        busEventos.emitir(
+          'notificacion:mostrar',
+          '📖 Aquí se abrirá el Minijuego Detector de Fuentes ODS 4 (Módulo de Bárbara).'
+        );
+        break;
+      case 'minijuego-kits':
+        busEventos.emitir(
+          'notificacion:mostrar',
+          '📦 Aquí se abrirá el Minijuego Kits Solidarios UCAB (Módulo de Nathaly).'
+        );
+        break;
+    }
   }
 
   private verificarZonasEnSuelo(): void {
