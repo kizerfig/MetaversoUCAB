@@ -4,7 +4,7 @@ import {
   LONGITUD_MAXIMA_MENSAJE,
 } from '../constantes/palabrasProhibidas';
 
-// Resultado inmutable producido por el filtro funcional de chat
+// Resultado que devuelve el filtro (sin modificar el texto original)
 export interface ResultadoFiltroChat {
   readonly textoOriginal: string;
   readonly textoFiltrado: string;
@@ -13,85 +13,86 @@ export interface ResultadoFiltroChat {
   readonly totalCensuradas: number;
 }
 
-interface TokenEvaluado {
+interface PalabraRevisada {
   readonly original: string;
-  readonly normalizada: string;
+  readonly limpia: string;
   readonly resultado: string;
   readonly censurada: boolean;
 }
 
-type TransformadorTexto = (texto: string) => string;
+// Encadena varias funciones en orden (composición funcional usando reduce)
+export function encadenar(...funciones: readonly ((texto: string) => string)[]) {
+  return function (textoInicial: string): string {
+    return funciones.reduce((texto, fn) => fn(texto), textoInicial);
+  };
+}
 
-const MARCADOR_ENE = '__ene__';
+// 1. Funciones pequeñas y puras para limpiar el texto antes de revisarlo
+function quitarEspaciosExtremos(texto: string): string {
+  return texto.trim();
+}
 
-// Composición funcional (pipe) de izquierda a derecha usando reduce
-export const encadenar = (
-  ...funciones: readonly TransformadorTexto[]
-): TransformadorTexto => {
-  return (valorInicial: string): string =>
-    funciones.reduce((acumulado, fn) => fn(acumulado), valorInicial);
-};
+function quitarEspaciosDobles(texto: string): string {
+  return texto.replace(/\s+/g, ' ');
+}
 
-// Funciones puras pequeñas para normalización de entrada
-const recortarExtremos: TransformadorTexto = (texto) => texto.trim();
+function cortarLongitud(texto: string): string {
+  return texto.slice(0, LONGITUD_MAXIMA_MENSAJE);
+}
 
-const colapsarEspacios: TransformadorTexto = (texto) =>
-  texto.replace(/\s+/g, ' ');
-
-const limitarLongitud: TransformadorTexto = (texto) =>
-  texto.slice(0, LONGITUD_MAXIMA_MENSAJE);
-
-// Función compuesta para preparar el texto del chat antes de evaluarlo
-export const limpiarTextoChat: TransformadorTexto = encadenar(
-  recortarExtremos,
-  colapsarEspacios,
-  limitarLongitud
+// Se juntan las tres funciones en una sola
+export const limpiarTextoChat = encadenar(
+  quitarEspaciosExtremos,
+  quitarEspaciosDobles,
+  cortarLongitud
 );
 
-// Normaliza una palabra a minúsculas sin tildes, pero conservando la 'ñ'
-// para distinguir términos como 'coño' de 'cono'.
-export const normalizarPalabra = (palabra: string): string =>
-  palabra
-    .toLowerCase()
-    .replace(/ñ/g, MARCADOR_ENE)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(new RegExp(MARCADOR_ENE, 'g'), 'ñ')
-    .replace(/[^a-zñ0-9]/g, '');
+// 2. Pasa una palabra a minúsculas sin tildes, pero mantiene la ñ
+// (así 'coño' se detecta pero 'cono' no se censura)
+export function normalizarPalabra(palabra: string): string {
+  const sinEne = palabra.toLowerCase().replace(/ñ/g, '__ene__');
+  const sinTildes = sinEne.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const conEne = sinTildes.replace(/__ene__/g, 'ñ');
+  return conEne.replace(/[^a-zñ0-9]/g, '');
+}
 
-// Crea una cadena de asteriscos del mismo largo que la palabra núcleo
-const generarCensura = (longitud: number): string =>
-  CARACTER_CENSURA.repeat(Math.max(longitud, 1));
+// 3. Reemplaza las letras por asteriscos pero deja los signos (ej: "huevón!" -> "******!")
+function taparPalabra(palabra: string): string {
+  return palabra.replace(/[A-Za-zÁÉÍÓÚáéíóúÜüÑñ0-9]+/g, (letras) => {
+    return CARACTER_CENSURA.repeat(letras.length);
+  });
+}
 
-// Reemplaza únicamente las letras/números del token, preservando puntuación (ej. "idiota!" -> "******!")
-const censurarTokenPreservandoPuntuacion = (token: string): string =>
-  token.replace(/[A-Za-zÁÉÍÓÚáéíóúÜüÑñ0-9]+/g, (nucleo) =>
-    generarCensura(nucleo.length)
-  );
+// 4. Revisa una sola palabra y devuelve cómo queda
+function revisarPalabra(palabra: string, listaNegra: ReadonlySet<string>): PalabraRevisada {
+  const limpia = normalizarPalabra(palabra);
+  const estaProhibida = limpia.length > 0 && listaNegra.has(limpia);
 
-const evaluarToken = (
-  token: string,
-  listaNegra: ReadonlySet<string>
-): TokenEvaluado => {
-  const normalizada = normalizarPalabra(token);
-  const censurada = normalizada.length > 0 && listaNegra.has(normalizada);
+  if (estaProhibida) {
+    return {
+      original: palabra,
+      limpia,
+      resultado: taparPalabra(palabra),
+      censurada: true,
+    };
+  } else {
+    return {
+      original: palabra,
+      limpia,
+      resultado: palabra,
+      censurada: false,
+    };
+  }
+}
 
-  return {
-    original: token,
-    normalizada,
-    resultado: censurada ? censurarTokenPreservandoPuntuacion(token) : token,
-    censurada,
-  };
-};
-
-// Función pura principal: recibe un mensaje y devuelve el resultado inmutable del filtrado
-export const filtrarMensajeChat = (
+// 5. Función principal: filtra el mensaje completo usando map, filter y reduce
+export function filtrarMensajeChat(
   mensaje: string,
   listaNegra: ReadonlySet<string> = CONJUNTO_PALABRAS_PROHIBIDAS
-): ResultadoFiltroChat => {
+): ResultadoFiltroChat {
   const textoLimpio = limpiarTextoChat(mensaje);
 
-  if (textoLimpio.length === 0) {
+  if (textoLimpio === '') {
     return {
       textoOriginal: mensaje,
       textoFiltrado: '',
@@ -101,45 +102,50 @@ export const filtrarMensajeChat = (
     };
   }
 
-  const tokensEvaluados: readonly TokenEvaluado[] = textoLimpio
-    .split(' ')
-    .map((token) => evaluarToken(token, listaNegra));
+  // Revisa cada palabra por separado sin modificar el arreglo original
+  const revisadas = textoLimpio.split(' ').map((palabra) => revisarPalabra(palabra, listaNegra));
 
-  const tokensCensurados: readonly TokenEvaluado[] = tokensEvaluados.filter(
-    (token) => token.censurada
-  );
+  // Se queda solo con las que fueron censuradas
+  const censuradas = revisadas.filter((p) => p.censurada);
 
-  const palabrasDetectadas: readonly string[] = tokensCensurados.reduce<
-    readonly string[]
-  >(
-    (unicas, token) =>
-      unicas.includes(token.normalizada)
-        ? unicas
-        : [...unicas, token.normalizada],
-    []
-  );
+  // Arma la lista de palabras detectadas sin repetir
+  const palabrasDetectadas = censuradas.reduce<readonly string[]>((lista, p) => {
+    if (lista.includes(p.limpia)) {
+      return lista;
+    } else {
+      return [...lista, p.limpia];
+    }
+  }, []);
 
-  const textoFiltrado: string = tokensEvaluados.reduce(
-    (oracion, token, indice) =>
-      indice === 0 ? token.resultado : `${oracion} ${token.resultado}`,
-    ''
-  );
+  // Vuelve a unir la oración ya filtrada
+  const textoFiltrado = revisadas.reduce((oracion, p, index) => {
+    if (index === 0) {
+      return p.resultado;
+    } else {
+      return `${oracion} ${p.resultado}`;
+    }
+  }, '');
 
   return {
     textoOriginal: mensaje,
     textoFiltrado,
-    fueCensurado: tokensCensurados.length > 0,
+    fueCensurado: censuradas.length > 0,
     palabrasDetectadas,
-    totalCensuradas: tokensCensurados.length,
+    totalCensuradas: censuradas.length,
   };
-};
+}
 
-export const censurarMensaje = (
+// Atajos para usar directo cuando solo se necesita el texto o saber si tiene groserías
+export function censurarMensaje(
   mensaje: string,
   listaNegra: ReadonlySet<string> = CONJUNTO_PALABRAS_PROHIBIDAS
-): string => filtrarMensajeChat(mensaje, listaNegra).textoFiltrado;
+): string {
+  return filtrarMensajeChat(mensaje, listaNegra).textoFiltrado;
+}
 
-export const contienePalabraProhibida = (
+export function contienePalabraProhibida(
   mensaje: string,
   listaNegra: ReadonlySet<string> = CONJUNTO_PALABRAS_PROHIBIDAS
-): boolean => filtrarMensajeChat(mensaje, listaNegra).fueCensurado;
+): boolean {
+  return filtrarMensajeChat(mensaje, listaNegra).fueCensurado;
+}

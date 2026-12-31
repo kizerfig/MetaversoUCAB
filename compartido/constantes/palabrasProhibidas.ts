@@ -1,9 +1,9 @@
-// Lista negra inmutable y constantes compartidas para el filtro funcional del chat
+// Constantes y lista negra para el filtro del chat
 
-export const CARACTER_CENSURA = '*' as const;
+export const CARACTER_CENSURA = '*';
+export const LONGITUD_MAXIMA_MENSAJE = 200;
 
-export const LONGITUD_MAXIMA_MENSAJE = 200 as const;
-
+// Lista inmutable de palabras prohibidas (en minúsculas y sin tildes, conservando la ñ)
 export const PALABRAS_PROHIBIDAS = [
   'idiota',
   'estupido',
@@ -53,6 +53,5 @@ export const PALABRAS_PROHIBIDAS = [
 
 export type PalabraProhibida = (typeof PALABRAS_PROHIBIDAS)[number];
 
-export const CONJUNTO_PALABRAS_PROHIBIDAS: ReadonlySet<string> = new Set(
-  PALABRAS_PROHIBIDAS
-);
+// Set de solo lectura para buscar rápido si una palabra está prohibida
+export const CONJUNTO_PALABRAS_PROHIBIDAS: ReadonlySet<string> = new Set(PALABRAS_PROHIBIDAS);
