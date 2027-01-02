@@ -5,8 +5,9 @@ import { CATALOGO_PERSONAJES_POKEMON } from '../entidades/catalogoSpritesPokemon
 import { Jugador } from '../entidades/Jugador';
 import { NPC } from '../entidades/NPC';
 import { abrirModalDialogoNPC } from '../interfaz/dialogos/ModalDialogoNPC';
+import { abrirMinijuegoKitsSolidarios } from '../minijuegos/desarrollo-kits/MinijuegoKitsSolidarios';
 import { busEventos } from '../red/BusEventos';
-import { obtenerSesionLocal, recogerObjetoSalaApi } from '../red/clienteApi';
+import { API_URL, obtenerSesionLocal, recogerObjetoSalaApi } from '../red/clienteApi';
 import {
   CONFIGURACION_SALAS,
   ConfiguracionSala2D,
@@ -302,12 +303,14 @@ export class EscenaSala extends Phaser.Scene {
           '📖 Aquí se abrirá el Minijuego Detector de Fuentes ODS 4 (Módulo de Bárbara).'
         );
         break;
-      case 'minijuego-kits':
-        busEventos.emitir(
-          'notificacion:mostrar',
-          '📦 Aquí se abrirá el Minijuego Kits Solidarios UCAB (Módulo de Nathaly).'
-        );
+      case 'minijuego-kits': {
+        const sesionActual = obtenerSesionLocal();
+        abrirMinijuegoKitsSolidarios({
+          apiUrl: API_URL,
+          tokenJwt: sesionActual?.token ?? null,
+        });
         break;
+      }
     }
   }
 
