@@ -91,6 +91,59 @@ export function obtenerIconoItemSvg(codigo: string, categoria: string): string {
   }
 }
 
+export interface SpritesItemCatalogo {
+  readonly icono: string;
+  readonly grande: string;
+}
+
+const RUTA_ACCESORIOS = '/recursos/accesorios';
+
+const MAPA_SPRITES_ITEM: Readonly<Record<string, SpritesItemCatalogo>> = {
+  'lentes-estudio': {
+    icono: `${RUTA_ACCESORIOS}/lentes_icono.png`,
+    grande: `${RUTA_ACCESORIOS}/lentes_grande.png`,
+  },
+  'gorra-ucab': {
+    icono: `${RUTA_ACCESORIOS}/gorra_azul_icono.png`,
+    grande: `${RUTA_ACCESORIOS}/gorra_azul_grande.png`,
+  },
+  'sueter-ingenieria': {
+    icono: `${RUTA_ACCESORIOS}/sueter_ceinf_icono.png`,
+    grande: `${RUTA_ACCESORIOS}/sueter_ceinf_grande.png`,
+  },
+  'chaqueta-guayana': {
+    icono: `${RUTA_ACCESORIOS}/chaqueta_ucab_icono.png`,
+    grande: `${RUTA_ACCESORIOS}/chaqueta_ucab_grande.png`,
+  },
+};
+
+export function obtenerSpritesItem(codigo: string): SpritesItemCatalogo | null {
+  return MAPA_SPRITES_ITEM[codigo] ?? null;
+}
+
+/**
+ * Renderiza el sprite pixel-art real (versión 'icono' o 'grande') si existe PNG;
+ * de lo contrario cae de forma limpia al ícono SVG.
+ */
+export function renderizarIconoItemHtml(
+  codigo: string,
+  categoria: string,
+  tamano: 'icono' | 'grande' = 'icono'
+): string {
+  const sprites = obtenerSpritesItem(codigo);
+  if (sprites) {
+    const src = tamano === 'grande' ? sprites.grande : sprites.icono;
+    const dim = tamano === 'grande' ? 'max-width:130px;max-height:112px;' : 'max-width:36px;max-height:36px;';
+    return `<img src="${src}" alt="${codigo}" style="${dim}width:auto;height:auto;image-rendering:pixelated;display:block;object-fit:contain;" />`;
+  }
+
+  const svg = obtenerIconoItemSvg(codigo, categoria);
+  if (tamano === 'grande') {
+    return `<div style="transform:scale(2.4);display:flex;align-items:center;justify-content:center;">${svg}</div>`;
+  }
+  return svg;
+}
+
 export function obtenerNombreMinijuego(codigo: string): string {
   return NOMBRES_MINIJUEGO[codigo] ?? codigo;
 }

@@ -1,7 +1,9 @@
 import {
-  renderizarPanelAvatarHtml,
-  resolverProtagonistaJugable,
-} from '../avatar/PanelPersonalizacionAvatar';
+  normalizarColorPiel,
+  normalizarColorRopa,
+  resolverProtagonistaPorId,
+} from '../../entidades/personalizacionAvatar';
+import { renderizarPanelAvatarHtml } from '../avatar/PanelPersonalizacionAvatar';
 import { busEventos } from '../../red/BusEventos';
 import {
   actualizarAvatarSesionLocal,
@@ -19,10 +21,11 @@ import {
   filtrarPuntajesPorMinijuego,
   filtrarYOrdenarCatalogo,
   FiltroCategoria,
+  ItemCatalogoCliente,
   obtenerAccesoriosDesbloqueados,
   obtenerEtiquetaCategoria,
-  obtenerIconoItemSvg,
   obtenerNombreMinijuego,
+  renderizarIconoItemHtml,
 } from './filtrosInventario';
 
 const ID_MODAL_INVENTARIO = 'modal-inventario-ucab';
@@ -128,9 +131,9 @@ export async function abrirModalAvatarEInventario(
   };
 
   let pestanaActual: PestanaModal = pestanaInicial;
-  let ropaSeleccionada = resolverProtagonistaJugable(avatarInicial.ropaId).ropaId;
-  let colorPielSeleccionado = avatarInicial.colorPiel;
-  let colorRopaSeleccionado = avatarInicial.colorRopa;
+  let ropaSeleccionada = resolverProtagonistaPorId(avatarInicial.ropaId).ropaId;
+  let colorPielSeleccionado = normalizarColorPiel(avatarInicial.colorPiel);
+  let colorRopaSeleccionado = normalizarColorRopa(avatarInicial.colorRopa);
   let accesorioSeleccionado: string | null = avatarInicial.accesorioId;
 
   let filtroMochila: FiltroCategoria = 'todos';
@@ -141,6 +144,7 @@ export async function abrirModalAvatarEInventario(
   let ordenTienda: CriterioOrdenTienda = 'precio-asc';
 
   let filtroMinijuego = 'todos';
+  let itemDetalleAbierto: ItemCatalogoCliente | null = null;
 
   const renderizarPestanaActiva = (): string => {
     const estadisticas = calcularEstadisticasInventario(
@@ -172,9 +176,12 @@ export async function abrirModalAvatarEInventario(
           : filtrados
               .map(
                 (item) => `
-              <div style="background-color:#053b5e;border:2px solid #63c2ff;border-radius:12px;padding:12px;display:flex;align-items:center;gap:12px;">
-                <div style="background-color:#07598c;border:2px solid #ffffff;border-radius:10px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                  ${obtenerIconoItemSvg(item.codigo, item.categoria)}
+              <div
+                data-ver-detalle="${escaparHtml(item.codigo)}"
+                style="cursor:pointer;background-color:#053b5e;border:2px solid #63c2ff;border-radius:12px;padding:12px;display:flex;align-items:center;gap:12px;"
+              >
+                <div style="background-color:#07598c;border:2px solid #ffffff;border-radius:10px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  ${renderizarIconoItemHtml(item.codigo, item.categoria, 'icono')}
                 </div>
                 <div style="min-width:0;flex:1;">
                   <div style="font-weight:800;font-size:13.5px;color:#ffffff;">${escaparHtml(item.nombre)}</div>
@@ -258,10 +265,13 @@ export async function abrirModalAvatarEInventario(
                 const yaTiene = codigosPoseidos.has(item.codigo) || item.precio === 0;
                 const alcanza = datos.monedas >= item.precio;
                 return `
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background-color:#053b5e;padding:12px 14px;border-radius:12px;border:2px solid #63c2ff;">
+                  <div
+                    data-ver-detalle="${escaparHtml(item.codigo)}"
+                    style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;background-color:#053b5e;padding:12px 14px;border-radius:12px;border:2px solid #63c2ff;"
+                  >
                     <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-                      <div style="background-color:#07598c;border:2px solid #ffffff;border-radius:10px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                        ${obtenerIconoItemSvg(item.codigo, item.categoria)}
+                      <div style="background-color:#07598c;border:2px solid #ffffff;border-radius:10px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        ${renderizarIconoItemHtml(item.codigo, item.categoria, 'icono')}
                       </div>
                       <div style="min-width:0;">
                         <div style="font-weight:800;font-size:14px;color:#ffffff;">${escaparHtml(item.nombre)}</div>
@@ -273,7 +283,7 @@ export async function abrirModalAvatarEInventario(
                         ? `<span style="font-size:12px;color:#4ade80;font-weight:800;white-space:nowrap;">Desbloqueado</span>`
                         : `<button
                             type="button"
-                            data-comprar="${escaparHtml(item.codigo)}"
+                            data-abrir-compra="${escaparHtml(item.codigo)}"
                             style="font-family:inherit;background-color:${
                               alcanza ? '#ffd43b' : '#475569'
                             };color:${
@@ -475,6 +485,7 @@ export async function abrirModalAvatarEInventario(
 
         ${renderizarPestanaActiva()}
       </div>
+      ${renderizarTarjetaDetalleItem()}
     `;
 
     // Restaurar foco en buscadores al filtrar en vivo
@@ -487,6 +498,159 @@ export async function abrirModalAvatarEInventario(
     }
 
     conectarEventos();
+  };
+
+  const renderizarTarjetaDetalleItem = (): string => {
+    if (!itemDetalleAbierto) return '';
+    const item = itemDetalleAbierto;
+    const codigosPoseidos = new Set(datos.items.map((i) => i.codigo));
+    const yaTiene = codigosPoseidos.has(item.codigo) || item.precio === 0;
+    const alcanza = datos.monedas >= item.precio;
+    const prota = resolverProtagonistaPorId(ropaSeleccionada);
+
+    return `
+      <div
+        id="overlay-detalle-item"
+        style="position:fixed;inset:0;background:rgba(5,32,56,0.72);display:flex;align-items:center;justify-content:center;z-index:5600;padding:16px;"
+      >
+        <div style="background-color:#0b7bc1;color:#ffffff;border:3px solid #ffffff;border-radius:18px;max-width:520px;width:100%;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.6);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
+            <div>
+              <div style="display:inline-block;background:#ffd43b;color:#0f172a;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;text-transform:uppercase;margin-bottom:4px;">
+                ${escaparHtml(obtenerEtiquetaCategoria(item.categoria))}
+              </div>
+              <h4 style="margin:0;font-size:20px;color:#ffffff;">${escaparHtml(item.nombre)}</h4>
+            </div>
+            <button
+              type="button"
+              id="btn-cerrar-detalle-item"
+              aria-label="Cerrar tarjeta"
+              style="background:#053b5e;border:2px solid #ffffff;color:#ffffff;border-radius:8px;padding:4px 10px;font-weight:800;cursor:pointer;"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:stretch;margin-bottom:14px;">
+            <!-- Imagen GRANDE del accesorio/ropa -->
+            <div style="background:#053b5e;border:2px solid #ffd43b;border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:center;min-height:146px;">
+              ${renderizarIconoItemHtml(item.codigo, item.categoria, 'grande')}
+            </div>
+
+            <!-- Recuadro reservado: cómo se vería en el personaje (sin superponer aún) -->
+            <div style="background:#07598c;border:2px dashed #63c2ff;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;">
+              <div style="font-size:9.5px;font-weight:800;color:#ffd43b;text-transform:uppercase;letter-spacing:0.4px;">
+                En personaje
+              </div>
+              <img
+                src="${prota.rutaTrainerPng}"
+                alt="${prota.nombre}"
+                style="height:72px;width:auto;image-rendering:pixelated;"
+              />
+              <div style="font-size:9.5px;color:#d8f1ff;line-height:1.25;">
+                Disponible con sprites finales
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#07598c;border:2px solid #63c2ff;border-radius:11px;padding:11px 14px;font-size:13px;color:#ffffff;line-height:1.45;margin-bottom:14px;">
+            ${escaparHtml(item.descripcion ?? 'Elemento del catálogo UCAB Guayana.')}
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="font-size:13px;font-weight:700;color:#d8f1ff;">
+              ${
+                yaTiene
+                  ? '<span style="color:#4ade80;font-weight:800;">Ya está en tu mochila</span>'
+                  : `Precio: <strong style="color:#ffd43b;">${item.precio} monedas</strong> · Saldo: <strong>${datos.monedas}</strong>`
+              }
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button
+                type="button"
+                id="btn-cancelar-detalle-item"
+                style="font-family:inherit;background:#053b5e;color:#ffffff;border:2px solid #ffffff;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12.5px;cursor:pointer;"
+              >
+                ${yaTiene ? 'Cerrar' : 'Cancelar'}
+              </button>
+              ${
+                yaTiene
+                  ? ''
+                  : `<button
+                      type="button"
+                      id="btn-confirmar-compra-detalle"
+                      ${alcanza ? '' : 'disabled'}
+                      style="font-family:inherit;background:${
+                        alcanza ? '#159960' : '#475569'
+                      };color:#ffffff;border:2px solid ${
+                        alcanza ? '#0a5232' : '#334155'
+                      };border-bottom:4px solid ${
+                        alcanza ? '#0a5232' : '#334155'
+                      };border-radius:10px;padding:8px 16px;font-weight:800;font-size:12.5px;cursor:${
+                        alcanza ? 'pointer' : 'not-allowed'
+                      };"
+                    >
+                      ${alcanza ? `Confirmar compra (${item.precio})` : 'Monedas insuficientes'}
+                    </button>`
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const ejecutarCompra = async (codigo: string): Promise<void> => {
+    const itemCatalogo = datos.catalogo.find((c) => c.codigo === codigo);
+    if (!itemCatalogo) return;
+
+    if (modoVistaPrevia) {
+      if (datos.monedas < itemCatalogo.precio) {
+        busEventos.emitir(
+          'notificacion:mostrar',
+          'No tienes suficientes monedas en la vista previa.'
+        );
+        return;
+      }
+      datos = {
+        ...datos,
+        monedas: datos.monedas - itemCatalogo.precio,
+        items: [
+          ...datos.items,
+          {
+            id: `preview-${codigo}`,
+            codigo: itemCatalogo.codigo,
+            nombre: itemCatalogo.nombre,
+            categoria: itemCatalogo.categoria,
+            equipado: false,
+          },
+        ],
+      };
+      itemDetalleAbierto = null;
+      busEventos.emitir(
+        'notificacion:mostrar',
+        `Compra simulada: ${itemCatalogo.nombre} (no se guarda sin iniciar sesión).`
+      );
+      pintarModal();
+      return;
+    }
+
+    const r = await comprarItemApi(codigo);
+    if (r.exito && r.datos) {
+      itemDetalleAbierto = null;
+      busEventos.emitir('monedas:actualizadas', r.datos.monedasRestantes);
+      busEventos.emitir('notificacion:mostrar', `Compraste ${itemCatalogo.nombre}.`);
+      const recarga = await obtenerInventarioApi();
+      if (recarga.exito && recarga.datos) {
+        datos = recarga.datos;
+      }
+      pintarModal();
+    } else {
+      busEventos.emitir(
+        'notificacion:mostrar',
+        r.mensaje ?? 'No se pudo completar la compra.'
+      );
+    }
   };
 
   const conectarEventos = (): void => {
@@ -521,7 +685,7 @@ export async function abrirModalAvatarEInventario(
 
     modal.querySelectorAll<HTMLButtonElement>('[data-color-ropa]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        colorRopaSeleccionado = btn.dataset.colorRopa ?? '#003366';
+        colorRopaSeleccionado = btn.dataset.colorRopa ?? '#7c3aed';
         pintarModal();
       });
     });
@@ -531,6 +695,7 @@ export async function abrirModalAvatarEInventario(
     ) as HTMLSelectElement | null;
     selectAccesorio?.addEventListener('change', () => {
       accesorioSeleccionado = selectAccesorio.value === '' ? null : selectAccesorio.value;
+      pintarModal();
     });
 
     modal.querySelector('#btn-guardar-avatar')?.addEventListener('click', async () => {
@@ -602,60 +767,43 @@ export async function abrirModalAvatarEInventario(
       pintarModal();
     });
 
-    modal.querySelectorAll<HTMLButtonElement>('[data-comprar]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const codigo = btn.dataset.comprar;
-        if (!codigo) return;
-
-        const itemCatalogo = datos.catalogo.find((c) => c.codigo === codigo);
-        if (!itemCatalogo) return;
-
-        if (modoVistaPrevia) {
-          if (datos.monedas < itemCatalogo.precio) {
-            busEventos.emitir(
-              'notificacion:mostrar',
-              'No tienes suficientes monedas en la vista previa.'
-            );
-            return;
-          }
-          datos = {
-            ...datos,
-            monedas: datos.monedas - itemCatalogo.precio,
-            items: [
-              ...datos.items,
-              {
-                id: `preview-${codigo}`,
-                codigo: itemCatalogo.codigo,
-                nombre: itemCatalogo.nombre,
-                categoria: itemCatalogo.categoria,
-                equipado: false,
-              },
-            ],
-          };
-          busEventos.emitir(
-            'notificacion:mostrar',
-            `👀 Compra simulada: ${itemCatalogo.nombre} (no se guarda sin iniciar sesión).`
-          );
+    // Abrir tarjeta de detalle / confirmación desde Tienda o Mochila
+    modal.querySelectorAll<HTMLElement>('[data-ver-detalle]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const codigo = el.dataset.verDetalle;
+        const encontrado = datos.catalogo.find((c) => c.codigo === codigo) ?? null;
+        if (encontrado) {
+          itemDetalleAbierto = encontrado;
           pintarModal();
-          return;
-        }
-
-        const r = await comprarItemApi(codigo);
-        if (r.exito && r.datos) {
-          busEventos.emitir('monedas:actualizadas', r.datos.monedasRestantes);
-          busEventos.emitir('notificacion:mostrar', `Compraste ${itemCatalogo.nombre}.`);
-          const recarga = await obtenerInventarioApi();
-          if (recarga.exito && recarga.datos) {
-            datos = recarga.datos;
-          }
-          pintarModal();
-        } else {
-          busEventos.emitir(
-            'notificacion:mostrar',
-            r.mensaje ?? 'No se pudo completar la compra.'
-          );
         }
       });
+    });
+
+    modal.querySelectorAll<HTMLButtonElement>('[data-abrir-compra]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const codigo = btn.dataset.abrirCompra;
+        const encontrado = datos.catalogo.find((c) => c.codigo === codigo) ?? null;
+        if (encontrado) {
+          itemDetalleAbierto = encontrado;
+          pintarModal();
+        }
+      });
+    });
+
+    const cerrarDetalle = (): void => {
+      itemDetalleAbierto = null;
+      pintarModal();
+    };
+    modal.querySelector('#btn-cerrar-detalle-item')?.addEventListener('click', cerrarDetalle);
+    modal.querySelector('#btn-cancelar-detalle-item')?.addEventListener('click', cerrarDetalle);
+    modal.querySelector('#overlay-detalle-item')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget) cerrarDetalle();
+    });
+    modal.querySelector('#btn-confirmar-compra-detalle')?.addEventListener('click', () => {
+      if (itemDetalleAbierto) {
+        void ejecutarCompra(itemDetalleAbierto.codigo);
+      }
     });
 
     // Eventos pestaña Historial
