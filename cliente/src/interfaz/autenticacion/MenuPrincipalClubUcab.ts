@@ -5,6 +5,10 @@ import {
   PersonajePokemonCatalogo,
   resolverPersonajePokemon,
 } from '../../entidades/catalogoSpritesPokemon';
+import {
+  COLORES_ROPA_OFICIALES,
+  TONOS_PIEL_OFICIALES,
+} from '../../entidades/personalizacionAvatar';
 import { audioPixel } from '../../minijuegos/biblioteca-salas/motorAudioPixel';
 import { busEventos } from '../../red/BusEventos';
 import {
@@ -252,9 +256,11 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
   let recordarEnPc = true;
   let recordarPersonaje = true;
 
-  // Estado Registro (Crear Personaje 1:1 Pokémon)
+  // Estado Registro (Crear Personaje: Hombre/Mujer + 2 pieles + 3 colores de ropa)
   let generoElegido: GeneroSpritePokemon = 'hombre';
   let ropaIdElegido = 'chico-hilbert';
+  let colorPielElegido = TONOS_PIEL_OFICIALES[0].hex;
+  let colorRopaElegido = COLORES_ROPA_OFICIALES[0].hex;
   let nombreDraft = '';
   let correoDraft = '';
   let claveDraft = '';
@@ -679,9 +685,6 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
   // ============================================================================
   const renderizarVistaRegistro = (): void => {
     const personajeElegido = obtenerPersonajeActual();
-    const opcionesDelGenero = CATALOGO_PERSONAJES_POKEMON.filter(
-      (p) => p.genero === generoElegido
-    );
 
     contenedor.innerHTML = `
       <div class="ucab-marco-plano" style="padding:18px 28px;justify-content:space-between;">
@@ -694,18 +697,18 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
             <div id="cp-paso-4" style="width:32px;height:32px;border-radius:50%;background-color:#ffd43b;color:#0f172a;border:2px solid #053b5e;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;">4</div>
           </div>
           <div style="font-size:16px;font-weight:800;color:#ffffff;">
-            Elige tu personaje Pokémon 2D, completa tus datos y entra directo al mapa
+            Personaliza tu personaje, completa tus datos y entra directo al mapa
           </div>
         </div>
 
         <!-- Cuerpo de 2 columnas -->
         <div style="display:grid;grid-template-columns:0.95fr 1.15fr;gap:26px;align-items:center;max-width:920px;width:100%;margin:auto;">
-          <!-- Columna Izquierda: Personaje Pokémon 1:1 (Trainer + Overworld animado) -->
+          <!-- Columna Izquierda: Solo Hombre (Hilbert) / Mujer (Hilda) + Piel + Ropa -->
           <div class="ucab-panel-azul" style="padding:18px;text-align:center;">
             <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:10px;">
-              <!-- Círculo principal con el Trainer Sprite 1:1 -->
+              <!-- Círculo principal con el Trainer Sprite recoloreado -->
               <div style="width:144px;height:144px;border-radius:50%;background-color:#053b5e;border:3px solid #ffffff;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-                <img src="${personajeElegido.rutaTrainerPng}" class="pixel-1a1" alt="${personajeElegido.nombre}" style="height:126px;width:auto;" />
+                <img id="cp-reg-trainer-img" src="${personajeElegido.rutaTrainerPng}" class="pixel-1a1" alt="${personajeElegido.nombre}" style="height:126px;width:auto;" />
               </div>
 
               <!-- Cuadro con el Sprite 2D exacto caminando como en las salas -->
@@ -719,44 +722,59 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
               ${nombreDraft.trim() || 'nuevo_ucabista'}
             </div>
 
-            <!-- Botones planos Hombre / Mujer -->
+            <!-- Personaje: Hombre / Mujer -->
             <div style="font-size:12px;font-weight:700;color:#d8f1ff;margin-bottom:6px;">
-              Género del personaje:
+              Personaje:
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-              <button id="cp-gen-hombre" type="button" style="padding:9px 12px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:2px solid #ffffff;background-color:${
+              <button id="cp-gen-hombre" type="button" style="padding:9px 12px;border-radius:10px;font-weight:800;font-size:13.5px;cursor:pointer;border:2px solid #ffffff;background-color:${
                 generoElegido === 'hombre' ? '#ffd43b' : '#053b5e'
               };color:${generoElegido === 'hombre' ? '#0f172a' : '#ffffff'};">
-                ♂ Hombre
+                Hombre (Hilbert)
               </button>
-              <button id="cp-gen-mujer" type="button" style="padding:9px 12px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:2px solid #ffffff;background-color:${
+              <button id="cp-gen-mujer" type="button" style="padding:9px 12px;border-radius:10px;font-weight:800;font-size:13.5px;cursor:pointer;border:2px solid #ffffff;background-color:${
                 generoElegido === 'mujer' ? '#ffd43b' : '#053b5e'
               };color:${generoElegido === 'mujer' ? '#0f172a' : '#ffffff'};">
-                ♀ Mujer
+                Mujer (Hilda)
               </button>
             </div>
 
-            <!-- Selector de Sprite Pokémon 1:1 dentro del género elegido -->
+            <!-- Color de piel: Blanco / Moreno -->
             <div style="font-size:12px;font-weight:700;color:#d8f1ff;margin-bottom:6px;">
-              Aspecto Pokémon 1:1:
+              Color de piel:
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;">
-              ${opcionesDelGenero
-                .map(
-                  (op) => `
-                <button type="button" data-sprite-id="${op.ropaId}" style="padding:7px 6px;border-radius:10px;cursor:pointer;border:2px solid ${
-                    ropaIdElegido === op.ropaId ? '#ffd43b' : '#63c2ff'
-                  };background-color:${
-                    ropaIdElegido === op.ropaId ? '#053b5e' : '#0b7bc1'
-                  };color:#ffffff;display:flex;flex-direction:column;align-items:center;gap:4px;">
-                  <img src="${op.rutaTrainerPng}" class="pixel-1a1" alt="${op.nombre}" style="height:44px;width:auto;" />
-                  <span style="font-size:11px;font-weight:700;color:${
-                    ropaIdElegido === op.ropaId ? '#ffd43b' : '#ffffff'
-                  };">${op.nombre.split(' ')[0]}</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+              ${TONOS_PIEL_OFICIALES.map(
+                (t) => `
+                <button type="button" data-reg-piel="${t.hex}" style="padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid ${
+                  colorPielElegido === t.hex ? '#0f172a' : '#63c2ff'
+                };background-color:${
+                  colorPielElegido === t.hex ? '#ffd43b' : '#053b5e'
+                };color:${colorPielElegido === t.hex ? '#0f172a' : '#ffffff'};">
+                  <span style="width:16px;height:16px;border-radius:999px;background-color:${t.hex};border:2px solid #0f172a;display:inline-block;"></span>
+                  ${t.nombre}
                 </button>
               `
-                )
-                .join('')}
+              ).join('')}
+            </div>
+
+            <!-- Color de ropa: Morado / Verde / Blanco -->
+            <div style="font-size:12px;font-weight:700;color:#d8f1ff;margin-bottom:6px;">
+              Color de ropa:
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;">
+              ${COLORES_ROPA_OFICIALES.map(
+                (c) => `
+                <button type="button" data-reg-ropa="${c.hex}" style="padding:8px 6px;border-radius:10px;cursor:pointer;font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid ${
+                  colorRopaElegido === c.hex ? '#0f172a' : '#63c2ff'
+                };background-color:${
+                  colorRopaElegido === c.hex ? '#ffd43b' : '#053b5e'
+                };color:${colorRopaElegido === c.hex ? '#0f172a' : '#ffffff'};">
+                  <span style="width:14px;height:14px;border-radius:999px;background-color:${c.hex};border:2px solid #0f172a;display:inline-block;"></span>
+                  ${c.nombre}
+                </button>
+              `
+              ).join('')}
             </div>
           </div>
 
@@ -925,10 +943,19 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
       renderizarVistaRegistro();
     });
 
-    contenedor.querySelectorAll<HTMLButtonElement>('[data-sprite-id]').forEach((btn) => {
+    contenedor.querySelectorAll<HTMLButtonElement>('[data-reg-piel]').forEach((btn) => {
       btn.addEventListener('click', () => {
         guardarDraft();
-        ropaIdElegido = btn.dataset.spriteId ?? 'chico-hilbert';
+        colorPielElegido = btn.dataset.regPiel ?? TONOS_PIEL_OFICIALES[0].hex;
+        audioPixel.escanearClick();
+        renderizarVistaRegistro();
+      });
+    });
+
+    contenedor.querySelectorAll<HTMLButtonElement>('[data-reg-ropa]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        guardarDraft();
+        colorRopaElegido = btn.dataset.regRopa ?? COLORES_ROPA_OFICIALES[0].hex;
         audioPixel.escanearClick();
         renderizarVistaRegistro();
       });
@@ -1010,8 +1037,8 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
 
       try {
         const res = await registrarUsuarioApi(usuarioLimpio, correoLimpio, claveDraft, {
-          colorPiel: '#f1c27d',
-          colorRopa: '#003366',
+          colorPiel: colorPielElegido,
+          colorRopa: colorRopaElegido,
           ropaId: ropaIdElegido,
         });
 
@@ -1024,8 +1051,8 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
         }
 
         const avatarCreado: ConfiguracionAvatar = res.datos.usuario.avatar ?? {
-          colorPiel: '#f1c27d',
-          colorRopa: '#003366',
+          colorPiel: colorPielElegido,
+          colorRopa: colorRopaElegido,
           ropaId: ropaIdElegido,
           accesorioId: null,
         };
@@ -1060,7 +1087,6 @@ export function abrirMenuPrincipalClubUcab(vistaInicial: VistaMenuClub = 'inicio
       if (ev.key === 'Enter') void ejecutarRegistro();
     });
 
-    // Animar el sprite 1:1 en las 4 direcciones para ver su caminata real (Abajo, Izquierda, Derecha, Arriba)
     const walkCanvas = contenedor.querySelector('#cp-reg-walk-canvas') as HTMLCanvasElement;
     const ctxWalk = walkCanvas.getContext('2d');
     const imgWalk = new Image();

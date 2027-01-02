@@ -1,6 +1,6 @@
 import { SALAS_ACTIVAS } from '../../../../compartido/constantes/salas';
 import { RespuestaApi } from '../../../../compartido/tipos/red';
-import { resolverPersonajePokemon } from '../../entidades/catalogoSpritesPokemon';
+import { resolverProtagonistaPorId } from '../../entidades/personalizacionAvatar';
 import { busEventos } from '../../red/BusEventos';
 import { obtenerSesionLocal } from '../../red/clienteApi';
 import {
@@ -140,7 +140,7 @@ export function abrirMinijuegoKitsSolidarios(opciones: OpcionesMinijuegoKits): v
   document.getElementById(ID_MODAL_KITS)?.remove();
 
   const sesion = obtenerSesionLocal();
-  const personaje = resolverPersonajePokemon(sesion?.usuario.avatar?.ropaId);
+  const personaje = resolverProtagonistaPorId(sesion?.usuario.avatar?.ropaId);
 
   const overlay = document.createElement('div');
   overlay.id = ID_MODAL_KITS;

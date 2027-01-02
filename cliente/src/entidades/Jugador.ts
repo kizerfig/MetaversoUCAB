@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
 import { AccionAvatar, ConfiguracionAvatar } from '../../../compartido/tipos/juego';
-import { resolverPersonajePokemon } from './catalogoSpritesPokemon';
+import {
+  normalizarColorPiel,
+  normalizarColorRopa,
+  resolverProtagonistaPorId,
+} from './personalizacionAvatar';
 
 type DireccionMirada = 'abajo' | 'izquierda' | 'derecha' | 'arriba';
 
@@ -52,13 +56,13 @@ export class Jugador extends Phaser.GameObjects.Container {
     super(scene, x, y);
 
     this.configAvatar = {
-      colorPiel: configAvatar?.colorPiel ?? '#f1c27d',
-      colorRopa: configAvatar?.colorRopa ?? '#003366',
-      ropaId: configAvatar?.ropaId ?? 'chico-hilbert',
+      colorPiel: normalizarColorPiel(configAvatar?.colorPiel),
+      colorRopa: normalizarColorRopa(configAvatar?.colorRopa),
+      ropaId: resolverProtagonistaPorId(configAvatar?.ropaId).ropaId,
       accesorioId: configAvatar?.accesorioId ?? null,
     };
 
-    const personaje = resolverPersonajePokemon(this.configAvatar.ropaId);
+    const personaje = resolverProtagonistaPorId(this.configAvatar.ropaId);
 
     this.sombraSuelo = scene.add.ellipse(0, 1, 32, 11, 0x0f172a, 0.3);
 
@@ -104,6 +108,7 @@ export class Jugador extends Phaser.GameObjects.Container {
     cuerpo.setOffset(-15, -8);
     cuerpo.setCollideWorldBounds(true);
 
+    this.refrescarSprite();
     this.setDepth(this.y);
   }
 
@@ -115,29 +120,22 @@ export class Jugador extends Phaser.GameObjects.Container {
   }
 
   private refrescarSprite(): void {
-    const personaje = resolverPersonajePokemon(this.configAvatar.ropaId);
+    const personaje = resolverProtagonistaPorId(this.configAvatar.ropaId);
     const fila = FILA_POR_DIRECCION[this.direccionActual];
     const frameIndex = fila * 4 + (this.cuadroPaso % 4);
     this.spritePokemon.setTexture(personaje.clavePhaserWalk, frameIndex);
-
-    // Refleja el color de ropa elegido en el distintivo del nombre (con contraste legible)
-    const colorHex = this.configAvatar.colorRopa || '#053b5e';
-    this.etiquetaNombre.setBackgroundColor(colorHex);
-    this.etiquetaNombre.setColor(Jugador.calcularColorTextoLegible(colorHex));
-  }
-
-  private static calcularColorTextoLegible(hex: string): string {
-    const limpio = hex.replace('#', '');
-    if (limpio.length !== 6) return '#ffffff';
-    const r = parseInt(limpio.slice(0, 2), 16);
-    const g = parseInt(limpio.slice(2, 4), 16);
-    const b = parseInt(limpio.slice(4, 6), 16);
-    const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminancia > 0.65 ? '#0f172a' : '#ffffff';
+    this.etiquetaNombre.setBackgroundColor('#053b5e');
+    this.etiquetaNombre.setColor('#ffffff');
   }
 
   public actualizarApariencia(nuevaConfig: Partial<ConfiguracionAvatar>): void {
-    this.configAvatar = { ...this.configAvatar, ...nuevaConfig };
+    this.configAvatar = {
+      ...this.configAvatar,
+      ...nuevaConfig,
+      colorPiel: normalizarColorPiel(nuevaConfig.colorPiel ?? this.configAvatar.colorPiel),
+      colorRopa: normalizarColorRopa(nuevaConfig.colorRopa ?? this.configAvatar.colorRopa),
+      ropaId: resolverProtagonistaPorId(nuevaConfig.ropaId ?? this.configAvatar.ropaId).ropaId,
+    };
     this.refrescarSprite();
   }
 
